@@ -1,0 +1,39 @@
+{
+  "id": "./",
+  "name": "CRAZY TAXI (Three.js Arcade)",
+  "short_name": "CRAZY TAXI",
+  "description": "1999 Sega arcade-inspired Crazy Taxi in Three.js with steep San Francisco hills, giant 3D green overhead arrow, Crazy Dash, Drift, and offline support.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0d1522",
+  "theme_color": "#ffd000",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

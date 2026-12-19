@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffd000">
+  <meta name="description" content="1999 Sega NAOMI arcade-inspired Crazy Taxi built in Three.js with steep San Francisco hills, giant 3D green arrow, Crazy Dash, Drift, and offline fullscreen PWA support.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CRAZY TAXI">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>CRAZY TAXI (Three.js Arcade)</title>
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+  <div id="arcade-shell">
+    <!-- Full-bleed 3D WebGL Viewport -->
+    <div id="viewport-wrap">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Compact Top-Center System Strip (keeps top-left & top-right clear for authentic arcade HUD) -->
+      <header id="top-bar">
+        <div class="bar-group">
+          <button id="btn-pause" class="sys-btn" title="Pause / Resume (P)">PAUSE</button>
+          <button id="btn-restart" class="sys-btn" title="Restart Run">RESTART</button>
+          <span id="gamepad-status" class="sys-btn sys-badge hidden">CTRL</span>
+          <button id="btn-sound" class="sys-btn active" title="Toggle SFX (M)">SFX</button>
+          <button id="btn-music" class="sys-btn active" title="Toggle Punk Rock Music (B)">BGM</button>
+          <button id="btn-touch" class="sys-btn" title="Toggle Touch Controls">PAD</button>
+          <button id="btn-install" class="sys-btn hidden" title="Install Crazy Taxi App">APP</button>
+        </div>
+      </header>
+
+      <!-- Authentic 1999 Sega NAOMI Crazy Taxi Arcade HUD -->
+      <div id="hud-layer" aria-live="polite">
+        <!-- TOP-LEFT: Floating Outlined Yellow "game time" -->
+        <div id="hud-time-wrap">
+          <div id="hud-clock" class="ct-game-time-num">60</div>
+          <div class="ct-game-time-label">game time</div>
+        </div>
+
+        <!-- LEFT-MIDDLE: Destination Snapshot Postcard + Distance (visible during active fare) -->
+        <div id="hud-dest-card" class="dest-card hidden">
+          <div class="dest-frame">
+            <canvas id="dest-preview-canvas" width="160" height="140"></canvas>
+          </div>
+          <div id="hud-fare-dest" class="dest-name">PIZZA PARLOR</div>
+          <div id="hud-fare-dist" class="dest-dist">0.42km</div>
+        </div>
+
+        <!-- TOP-RIGHT: Iconic Mechanical Rolling-Drum Taximeter ("TOTAL EARNED" + "FARE") -->
+        <div id="hud-taximeter" class="taximeter">
+          <div class="meter-header">
+            <span class="meter-bulb left"></span>
+            <span class="meter-title">TOTAL EARNED</span>
+            <span class="meter-bulb right"></span>
+          </div>
+          <div id="hud-earnings" class="meter-drums total-drums" aria-label="Total Earned">
+            <span class="drum-sym">$</span>
+            <span class="drum-cell">0</span>
+            <span class="drum-cell">0</span>
+            <span class="drum-cell">0</span>
+            <span class="drum-cell">0</span>
+            <span class="drum-dot">.</span>
+            <span class="drum-cell cent">0</span>
+            <span class="drum-cell cent">0</span>
+          </div>
+
+          <div id="hud-fare-section" class="meter-fare-section hidden">
+            <div class="meter-sub-header">
+              <span class="meter-bulb small left"></span>
+              <span class="meter-sub-title">F A R E</span>
+              <span class="meter-bulb small right"></span>
+            </div>
+            <div id="hud-fare-drums" class="meter-drums fare-drums" aria-label="Current Fare">
+              <span class="drum-sym blue">$</span>
+              <span class="drum-cell blue">0</span>
+              <span class="drum-cell blue">0</span>
+              <span class="drum-cell blue">0</span>
+              <span class="drum-dot blue">.</span>
+              <span class="drum-cell blue cent">0</span>
+              <span class="drum-cell blue cent">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- FLOATING OVER CAB: Customer Fare Timer (projected beside passenger!) -->
+        <div id="hud-fare-timer" class="cab-fare-timer hidden">20</div>
+
+        <!-- BOTTOM-RIGHT: Iconic Metallic Vertical (D)/(R) Arcade Shifter Box -->
+        <div id="hud-shifter" class="shifter-box" aria-label="Gear Indicator">
+          <div id="hud-gear-d" class="shifter-slot slot-d active"><span>D</span></div>
+          <div id="hud-gear-r" class="shifter-slot slot-r"><span>R</span></div>
+        </div>
+
+        <!-- CENTER: Giant 1999 Arcade "GO!" & Stunt Callouts -->
+        <div id="arcade-callout" class="arcade-callout hidden">GO!</div>
+      </div>
+
+      <!-- Title Overlay -->
+      <div id="title-overlay" class="overlay-card">
+        <div class="checker-stripe"></div>
+        <h1 class="ct-logo">CRAZY TAXI</h1>
+        <p class="ct-sub">1999 SEGA ARCADE • SAN FRANCISCO 3D</p>
+
+        <div class="driver-grid" role="radiogroup" aria-label="Select Driver">
+          <button class="driver-card selected" data-driver="0">
+            <span class="drv-name">AXEL</span>
+            <span class="drv-tag">1960 ELDORADO • ALL-AROUND</span>
+          </button>
+          <button class="driver-card" data-driver="1">
+            <span class="drv-name">B.D. JOE</span>
+            <span class="drv-tag">1963 IMPALA • TOP SPEED</span>
+          </button>
+          <button class="driver-card" data-driver="2">
+            <span class="drv-name">GENA</span>
+            <span class="drv-tag">1965 MUSTANG • QUICK LAUNCH</span>
+          </button>
+          <button class="driver-card" data-driver="3">
+            <span class="drv-name">GUS</span>
+            <span class="drv-tag">1949 MERCURY • HEAVY CRUISER</span>
+          </button>
+        </div>
+
+        <div id="title-best" class="best-line">BEST RECORD: $0.00</div>
+        <button id="btn-play" class="cta-btn">HEY HEY — DRIVE!</button>
+        <p class="controls-note">W/↑ GAS • S/↓ BRAKE/R • A/D STEER • SPACE DRIFT • SHIFT / R→D CRAZY DASH!</p>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pause-overlay" class="overlay-card compact hidden">
+        <h2 class="ov-title">PAUSED</h2>
+        <button id="btn-resume" class="cta-btn">RESUME</button>
+      </div>
+
+      <!-- Time Over / License Rank Overlay -->
+      <div id="gameover-overlay" class="overlay-card hidden">
+        <div class="checker-stripe"></div>
+        <h2 class="ov-title">TIME OVER!</h2>
+        <div id="go-rank" class="license-rank">CLASS A</div>
+        <div id="go-title" class="license-title">MASTER CABBIE</div>
+        <p id="go-stats" class="go-stats">TOTAL FARE: $0 • CUSTOMERS: 0</p>
+        <button id="btn-again" class="cta-btn">DRIVE AGAIN!</button>
+      </div>
+    </div>
+
+    <!-- Ergonomic Multi-Touch Arcade Driving Deck -->
+    <section id="touch-deck" class="hidden" aria-label="Crazy Taxi Driving Controls">
+      <div class="deck-zone">
+        <button class="drive-btn btn-steer" data-control="left" aria-label="Steer Left">◄</button>
+        <button class="drive-btn btn-steer" data-control="right" aria-label="Steer Right">►</button>
+      </div>
+
+      <div class="deck-zone deck-mid">
+        <button class="drive-btn btn-dash" data-control="dash" aria-label="Crazy Dash">DASH</button>
+        <button class="drive-btn btn-drift" data-control="drift" aria-label="Crazy Drift">DRIFT</button>
+      </div>
+
+      <div class="deck-zone">
+        <button class="drive-btn btn-brake" data-control="brake" aria-label="Brake or Reverse">BRAKE<br><small>REV</small></button>
+        <button class="drive-btn btn-gas" data-control="gas" aria-label="Gas Pedal">GAS</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="game.js?v=3"></script>
+</body>
+</html>
