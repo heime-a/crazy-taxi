@@ -4,14 +4,14 @@
 'use strict';
 
 const CACHE_PREFIX = 'crazy-taxi-3js-';
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './style.css?v=3',
+  './style.css?v=4',
   './city.js',
   './audio.js',
-  './game.js?v=3',
+  './game.js?v=4',
   './vendor/three.module.min.js',
   './manifest.webmanifest',
   './icons/icon.svg',

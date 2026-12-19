@@ -29,6 +29,10 @@ async function testPwaManifestAndVendor() {
   assert(html.includes('id="hud-dest-card"'), 'Missing destination postcard snapshot HUD');
   assert(html.includes('id="hud-shifter"'), 'Missing vertical (D)/(R) arcade shifter HUD');
   assert(html.includes('id="hud-fare-timer"'), 'Missing floating customer fare timer HUD');
+  assert(html.includes('id="btn-voice"'), 'Missing VOX toggle button');
+  assert(html.includes('id="voice-banner"'), 'Missing arcade voice caption banner');
+  assert(html.includes('id="dash-speedlines"'), 'Missing arcade boost speed lines overlay');
+  assert(html.includes('id="combo-badge"'), 'Missing crazy combo badge HUD');
 
   const threePath = path.join(__dirname, 'vendor/three.module.min.js');
   assert(fs.existsSync(threePath) && fs.statSync(threePath).size > 200000, 'Vendored Three.js module must exist locally');
@@ -52,7 +56,7 @@ async function testPwaManifestAndVendor() {
       clients: { claim: () => {} }
     },
     caches: {
-      keys: () => Promise.resolve(['crazy-taxi-3js-v1', 'crazy-taxi-3js-v2', 'crazy-taxi-3js-v3', 'lunar-lander-1979-v1']),
+      keys: () => Promise.resolve(['crazy-taxi-3js-v1', 'crazy-taxi-3js-v2', 'crazy-taxi-3js-v3', 'crazy-taxi-3js-v4', 'lunar-lander-1979-v1']),
       delete: (k) => { deleted.push(k); return Promise.resolve(true); }
     },
     Promise
@@ -60,7 +64,7 @@ async function testPwaManifestAndVendor() {
   let waitP = null;
   activateHandler({ waitUntil: (p) => { waitP = p; } });
   await waitP;
-  assert.deepStrictEqual(deleted, ['crazy-taxi-3js-v1', 'crazy-taxi-3js-v2'], 'SW must only clean old crazy-taxi-3js-* caches');
+  assert.deepStrictEqual(deleted, ['crazy-taxi-3js-v1', 'crazy-taxi-3js-v2', 'crazy-taxi-3js-v3'], 'SW must only clean old crazy-taxi-3js-* caches');
   console.log('PASS: Fullscreen PWA manifest, vendored Three.js, icons, and SW verified.');
 }
 
@@ -134,10 +138,41 @@ async function testGameSyntaxAndExports() {
   console.log('PASS: Game module exports, fare ratings, and license ranks verified.');
 }
 
+async function testArcadeVoiceEngine() {
+  console.log('Testing: Arcade voice engine profiles, driver quips, captions & priority...');
+  const audioMod = await import('./audio.js');
+  assert(audioMod.VOICE_PROFILES.announcer, 'Must define announcer voice profile');
+  for (const id of ['axel', 'bdjoe', 'gena', 'gus']) {
+    assert(audioMod.VOICE_PROFILES[id], `Missing voice profile for ${id}`);
+    assert(audioMod.DRIVER_QUIPS[id] && audioMod.DRIVER_QUIPS[id].select, `Missing driver quips for ${id}`);
+  }
+
+  const audio = new audioMod.CrazyAudio();
+  const captions = [];
+  audio.onVoiceCaption = (speaker, text, role) => captions.push({ speaker, text, role });
+
+  audio.speakStartGo({ id: 'axel' });
+  assert(captions.length === 1, 'speakStartGo should emit announcer caption');
+  assert.strictEqual(captions[0].speaker, 'ANNOUNCER');
+  assert.strictEqual(captions[0].role, 'announcer');
+
+  // Lower-priority chatter must not interrupt active critical line
+  const lowRes = audio.speak('Low chatter', 'axel', { priority: 1 });
+  assert.strictEqual(lowRes, false, 'Lower-priority speech should not override critical line');
+
+  // Higher/equal-priority line should be allowed after cancel
+  audio.cancelSpeech();
+  audio.speakPickup({ id: 'gena' }, 'PIZZA PARLOR');
+  assert(captions.some((c) => c.role === 'customer' && c.text.includes('PIZZA PARLOR')), 'Pickup voice should name destination');
+  audio.cancelSpeech();
+  console.log('PASS: Arcade voice engine verified.');
+}
+
 async function main() {
   await testPwaManifestAndVendor();
   testCityHillsAndLandmarks();
   await testGameSyntaxAndExports();
+  await testArcadeVoiceEngine();
   console.log('\nALL CRAZY TAXI (THREE.JS) TESTS PASSED!');
 }
 

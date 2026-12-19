@@ -14,13 +14,16 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <title>CRAZY TAXI (Three.js Arcade)</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <div id="arcade-shell">
     <!-- Full-bleed 3D WebGL Viewport -->
     <div id="viewport-wrap">
       <canvas id="game-canvas"></canvas>
+
+      <!-- Radial Arcade Speed-Lines Overlay (lights up on Crazy Dash & high speed!) -->
+      <div id="dash-speedlines" class="dash-speedlines" aria-hidden="true"></div>
 
       <!-- Compact Top-Center System Strip (keeps top-left & top-right clear for authentic arcade HUD) -->
       <header id="top-bar">
@@ -29,6 +32,7 @@
           <button id="btn-restart" class="sys-btn" title="Restart Run">RESTART</button>
           <span id="gamepad-status" class="sys-btn sys-badge hidden">CTRL</span>
           <button id="btn-sound" class="sys-btn active" title="Toggle SFX (M)">SFX</button>
+          <button id="btn-voice" class="sys-btn active" title="Toggle Arcade Voices (V)">VOX</button>
           <button id="btn-music" class="sys-btn active" title="Toggle Punk Rock Music (B)">BGM</button>
           <button id="btn-touch" class="sys-btn" title="Toggle Touch Controls">PAD</button>
           <button id="btn-install" class="sys-btn hidden" title="Install Crazy Taxi App">APP</button>
@@ -41,6 +45,7 @@
         <div id="hud-time-wrap">
           <div id="hud-clock" class="ct-game-time-num">60</div>
           <div class="ct-game-time-label">game time</div>
+          <div id="time-bonus-pop" class="time-bonus-pop hidden">+5 SEC!</div>
         </div>
 
         <!-- LEFT-MIDDLE: Destination Snapshot Postcard + Distance (visible during active fare) -->
@@ -97,38 +102,46 @@
           <div id="hud-gear-r" class="shifter-slot slot-r"><span>R</span></div>
         </div>
 
-        <!-- CENTER: Giant 1999 Arcade "GO!" & Stunt Callouts -->
+        <!-- CENTER: Giant 1999 Arcade "GO!" & Stunt Callouts + Combo Badge -->
         <div id="arcade-callout" class="arcade-callout hidden">GO!</div>
+        <div id="combo-badge" class="combo-badge hidden">CRAZY COMBO 2X</div>
+
+        <!-- BOTTOM-LEFT / CENTER: Arcade Announcer, Driver & Customer Voice Caption -->
+        <div id="voice-banner" class="voice-banner hidden">
+          <span id="voice-speaker" class="voice-speaker">ANNOUNCER</span>
+          <span id="voice-text" class="voice-text">HEY HEY HEY, LET'S MAKE SOME CRAZY MONEY!</span>
+        </div>
       </div>
 
       <!-- Title Overlay -->
       <div id="title-overlay" class="overlay-card">
         <div class="checker-stripe"></div>
+        <div class="arcade-coin-strip">SEGA NAOMI ARCADE • FREE PLAY</div>
         <h1 class="ct-logo">CRAZY TAXI</h1>
-        <p class="ct-sub">1999 SEGA ARCADE • SAN FRANCISCO 3D</p>
+        <p class="ct-sub">1999 SAN FRANCISCO 3D • FULL ARCADE VOICES</p>
 
         <div class="driver-grid" role="radiogroup" aria-label="Select Driver">
           <button class="driver-card selected" data-driver="0">
             <span class="drv-name">AXEL</span>
-            <span class="drv-tag">1960 ELDORADO • ALL-AROUND</span>
+            <span class="drv-tag">1960 ELDORADO • 1NOM155</span>
           </button>
           <button class="driver-card" data-driver="1">
             <span class="drv-name">B.D. JOE</span>
-            <span class="drv-tag">1963 IMPALA • TOP SPEED</span>
+            <span class="drv-tag">1963 IMPALA • 2HOP260</span>
           </button>
           <button class="driver-card" data-driver="2">
             <span class="drv-name">GENA</span>
-            <span class="drv-tag">1965 MUSTANG • QUICK LAUNCH</span>
+            <span class="drv-tag">1965 MUSTANG • 5EXY515</span>
           </button>
           <button class="driver-card" data-driver="3">
             <span class="drv-name">GUS</span>
-            <span class="drv-tag">1949 MERCURY • HEAVY CRUISER</span>
+            <span class="drv-tag">1949 MERCURY • 4GUS999</span>
           </button>
         </div>
 
         <div id="title-best" class="best-line">BEST RECORD: $0.00</div>
         <button id="btn-play" class="cta-btn">HEY HEY — DRIVE!</button>
-        <p class="controls-note">W/↑ GAS • S/↓ BRAKE/R • A/D STEER • SPACE DRIFT • SHIFT / R→D CRAZY DASH!</p>
+        <p class="controls-note">W/↑ GAS • S/↓ BRAKE/R • A/D STEER • SPACE DRIFT • SHIFT / R→D CRAZY DASH! • V VOICES</p>
       </div>
 
       <!-- Pause Overlay -->
@@ -167,6 +180,6 @@
     </section>
   </div>
 
-  <script type="module" src="game.js?v=3"></script>
+  <script type="module" src="game.js?v=4"></script>
 </body>
 </html>

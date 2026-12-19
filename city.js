@@ -150,15 +150,15 @@ export function generateCityData() {
     landmarkMap.set(`${lm.blockX},${lm.blockZ}`, lm);
   }
 
-  // Sun-baked 1999 San Francisco / West Coast arcade building palette
+  // Sun-drenched 1999 Sega NAOMI San Francisco / West Coast arcade building palette
   const buildingPalette = [
-    0xd8c3a5, 0xc8a98a, 0xe8d8c3, 0xb8c4cc,
-    0xd48c6a, 0xc47d5a, 0x9bb0bf, 0xe0c896,
-    0xbfd0d6, 0xc9b79c, 0xd6a57c, 0xdedbd2,
-    0xa5b8c6, 0xd29c82, 0xc2b29b, 0xe4d5b7
+    0xf2dcc0, 0xe8b98a, 0xf7e7ce, 0xc7d8e6,
+    0xe68b67, 0xd97352, 0x99bdd9, 0xf2d18c,
+    0xc4dce3, 0xe0c8a8, 0xe8a974, 0xf0ebe1,
+    0xacc8de, 0xe49d82, 0xd8c3a5, 0xf5dfb8
   ];
 
-  const awningColors = [0xd62828, 0x1d4ed8, 0x15803d, 0xd97706, 0x9f1239, 0x0f766e];
+  const awningColors = [0xe62e2d, 0x1d5ce0, 0x169c46, 0xf59e0b, 0xc81e56, 0x0d9488];
 
   for (let bxIdx = 0; bxIdx < blockCenters.length; bxIdx++) {
     for (let bzIdx = 0; bzIdx < blockCenters.length; bzIdx++) {
@@ -354,20 +354,33 @@ function createSkyDomeTexture(THREE) {
   canvas.height = h;
   const ctx = canvas.getContext('2d');
 
-  // Rich royal-cobalt California arcade sky gradient (matching NAOMI arcade footage!)
+  // Rich royal-cobalt California arcade sky gradient (iconic 1999 Sega NAOMI look!)
   const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.62);
-  skyGrad.addColorStop(0.0, '#184fb8');
-  skyGrad.addColorStop(0.28, '#286be0');
-  skyGrad.addColorStop(0.55, '#4b8cf0');
-  skyGrad.addColorStop(0.80, '#85bdf9');
-  skyGrad.addColorStop(0.95, '#c6e2ff');
-  skyGrad.addColorStop(1.0, '#dceeff');
+  skyGrad.addColorStop(0.0, '#0a44c2');
+  skyGrad.addColorStop(0.26, '#1a68eb');
+  skyGrad.addColorStop(0.52, '#3d90fa');
+  skyGrad.addColorStop(0.78, '#7ec2ff');
+  skyGrad.addColorStop(0.94, '#cce6ff');
+  skyGrad.addColorStop(1.0, '#e3f3ff');
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // Lower hemisphere warm horizon reflection
-  ctx.fillStyle = '#9ec7f0';
+  // Lower hemisphere warm coastal horizon reflection
+  ctx.fillStyle = '#9ecdf5';
   ctx.fillRect(0, h * 0.62, w, h * 0.38);
+
+  // Bright California midday sun halo in the upper sky
+  const sunX = w * 0.22;
+  const sunY = h * 0.21;
+  const sunHalo = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 92);
+  sunHalo.addColorStop(0, 'rgba(255, 255, 240, 1.0)');
+  sunHalo.addColorStop(0.18, 'rgba(255, 248, 200, 0.85)');
+  sunHalo.addColorStop(0.45, 'rgba(255, 236, 165, 0.32)');
+  sunHalo.addColorStop(1, 'rgba(255, 236, 165, 0)');
+  ctx.fillStyle = sunHalo;
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 92, 0, Math.PI * 2);
+  ctx.fill();
 
   // Layered painterly sunlit California cumulus cloud banks!
   const rng = mulberry32(421999);
@@ -378,8 +391,8 @@ function createSkyDomeTexture(THREE) {
       const py = cy + ry * 0.25 + (rng() - 0.35) * ry * 0.7;
       const pr = (0.35 + rng() * 0.55) * ry;
       const grad = ctx.createRadialGradient(px, py, pr * 0.1, px, py, pr);
-      grad.addColorStop(0, `rgba(148, 178, 224, ${alpha * 0.65})`);
-      grad.addColorStop(0.65, `rgba(168, 196, 236, ${alpha * 0.35})`);
+      grad.addColorStop(0, `rgba(138, 174, 228, ${alpha * 0.68})`);
+      grad.addColorStop(0.65, `rgba(164, 198, 240, ${alpha * 0.35})`);
       grad.addColorStop(1, 'rgba(168, 196, 236, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -387,41 +400,40 @@ function createSkyDomeTexture(THREE) {
       ctx.fill();
     }
     // Bright sunlit white puffy tops
-    for (let i = 0; i < puffCount + 3; i++) {
+    for (let i = 0; i < puffCount + 4; i++) {
       const px = cx + (rng() - 0.5) * rx * 1.75;
       const py = cy - ry * 0.12 + (rng() - 0.5) * ry * 0.8;
-      const pr = (0.35 + rng() * 0.6) * ry;
-      const grad = ctx.createRadialGradient(px, py - pr * 0.15, pr * 0.1, px, py, pr);
-      grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
-      grad.addColorStop(0.55, `rgba(242, 248, 255, ${alpha * 0.78})`);
+      const pr = (0.35 + rng() * 0.62) * ry;
+      const grad = ctx.createRadialGradient(px, py - pr * 0.15, pr * 0.08, px, py, pr);
+      grad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, alpha * 1.15)})`);
+      grad.addColorStop(0.55, `rgba(244, 250, 255, ${alpha * 0.84})`);
       grad.addColorStop(1, 'rgba(235, 245, 255, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(px, py, pr * 1.45, pr * 0.88, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, py, pr * 1.48, pr * 0.90, 0, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
   // Sweeping high wisps + thick horizon cumulus bands (wrapped smoothly around 360°)
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 28; i++) {
     const cx = rng() * w;
-    const cy = h * (0.20 + rng() * 0.34);
-    const rx = 55 + rng() * 110;
-    const ry = 18 + rng() * 34;
-    const alpha = 0.52 + rng() * 0.40;
+    const cy = h * (0.18 + rng() * 0.35);
+    const rx = 58 + rng() * 118;
+    const ry = 18 + rng() * 36;
+    const alpha = 0.58 + rng() * 0.38;
     paintCloudCluster(cx, cy, rx, ry, 7, alpha);
-    // Wrap seam cleanly across x=0 / x=w
-    if (cx < 180) paintCloudCluster(cx + w, cy, rx, ry, 5, alpha);
-    if (cx > w - 180) paintCloudCluster(cx - w, cy, rx, ry, 5, alpha);
+    if (cx < 190) paintCloudCluster(cx + w, cy, rx, ry, 5, alpha);
+    if (cx > w - 190) paintCloudCluster(cx - w, cy, rx, ry, 5, alpha);
   }
 
   // Soft sunlit coastal haze band right along horizon
-  const haze = ctx.createLinearGradient(0, h * 0.46, 0, h * 0.61);
-  haze.addColorStop(0, 'rgba(220, 238, 255, 0)');
-  haze.addColorStop(0.75, 'rgba(218, 236, 255, 0.55)');
-  haze.addColorStop(1, 'rgba(205, 228, 252, 0.85)');
+  const haze = ctx.createLinearGradient(0, h * 0.47, 0, h * 0.61);
+  haze.addColorStop(0, 'rgba(225, 242, 255, 0)');
+  haze.addColorStop(0.75, 'rgba(222, 240, 255, 0.58)');
+  haze.addColorStop(1, 'rgba(210, 232, 255, 0.88)');
   ctx.fillStyle = haze;
-  ctx.fillRect(0, h * 0.46, w, h * 0.16);
+  ctx.fillRect(0, h * 0.47, w, h * 0.15);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -765,17 +777,35 @@ function createBuildingWindowTexture(THREE, baseHex, style) {
     }
   }
 
-  // Ground-floor urban storefront windows + concrete base plinth
+  // Ground-floor urban storefront windows + retro 1999 arcade shop header band + concrete base plinth
+  const shopBrands = [
+    ['BAY RECORDS', '#d62828', '#ffe600'],
+    ['SUNSET CAFE', '#1d4ed8', '#ffffff'],
+    ['PACIFIC SURF', '#0e7490', '#fef08a'],
+    ['GOLD MARKET', '#15803d', '#ffffff'],
+    ['METRO SHOES', '#b91c1c', '#ffffff'],
+    ['COAST DINER', '#d97706', '#111111'],
+    ['ARCADE ZONE', '#4338ca', '#ffea00']
+  ];
+  const [brandText, brandBg, brandFg] = shopBrands[Math.floor(rng() * shopBrands.length)];
+  ctx.fillStyle = brandBg;
+  ctx.fillRect(0, 424, 256, 22);
+  ctx.fillStyle = brandFg;
+  ctx.font = '900 16px Impact, "Arial Black", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(brandText, 128, 436);
+
   ctx.fillStyle = '#2d323a';
-  ctx.fillRect(0, 444, 256, 68);
+  ctx.fillRect(0, 446, 256, 66);
   for (let x = 12; x < 244; x += 60) {
     const sg = ctx.createLinearGradient(x, 452, x, 504);
-    sg.addColorStop(0, '#a8dbf7');
+    sg.addColorStop(0, '#b8e3fc');
     sg.addColorStop(0.55, '#5989b5');
     sg.addColorStop(1, '#22303e');
     ctx.fillStyle = sg;
     ctx.fillRect(x, 452, 48, 46);
-    ctx.fillStyle = 'rgba(255,244,200,0.38)';
+    ctx.fillStyle = 'rgba(255,244,200,0.42)';
     ctx.fillRect(x + 6, 466, 36, 26);
   }
   ctx.fillStyle = '#7c8088';
@@ -783,6 +813,25 @@ function createBuildingWindowTexture(THREE, baseHex, style) {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createStripedAwningTexture(THREE, hexColor) {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  const col = '#' + hexColor.toString(16).padStart(6, '0');
+  for (let x = 0; x < 128; x += 16) {
+    ctx.fillStyle = ((x / 16) % 2 === 0) ? col : '#fff8ec';
+    ctx.fillRect(x, 0, 16, 64);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(0, 54, 128, 10);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
   return tex;
 }
 
@@ -796,7 +845,7 @@ function createSignTexture(THREE, text, bgHex, fgHex) {
   ctx.fillRect(0, 0, 512, 128);
 
   // Subtle retro arcade diagonal sheen
-  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
   ctx.beginPath();
   ctx.moveTo(0, 0); ctx.lineTo(180, 0); ctx.lineTo(90, 128); ctx.lineTo(0, 128);
   ctx.closePath();
@@ -809,7 +858,7 @@ function createSignTexture(THREE, text, bgHex, fgHex) {
   ctx.font = '900 48px Impact, "Arial Black", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.fillText(text, 260, 70);
   ctx.fillStyle = '#' + fgHex.toString(16).padStart(6, '0');
   ctx.fillText(text, 256, 66);
@@ -843,7 +892,7 @@ function createPalmFrondTexture(THREE) {
   for (let y = 18; y < h - 18; y += 9) {
     const t = (y - 18) / (h - 36); // 0 at tip, 1 at base
     const span = Math.sin(t * Math.PI) * 56 + 6;
-    const green = t < 0.35 ? '#5b9e38' : (t < 0.7 ? '#3d7d2c' : '#2e6322');
+    const green = t < 0.35 ? '#5fb038' : (t < 0.7 ? '#3e8c2c' : '#2d6d22');
     ctx.strokeStyle = green;
     ctx.lineWidth = 5;
     ctx.beginPath();
@@ -910,17 +959,20 @@ function createPierWoodTexture(THREE) {
 
 /**
  * Build a subdivided terrain-conforming road ribbon mesh along an avenue!
+ * Uses upward (+Y) CCW winding and 5 cross-section samples so roads conform
+ * smoothly to San Francisco hills without ever being back-face culled.
  */
-function createConformingRoadMesh(THREE, x0, z0, x1, z1, totalWidth, segments, mat, yOffset) {
+function createConformingRoadMesh(THREE, x0, z0, x1, z1, totalWidth, segments, mat, yOffset, vRepeatLen = 28) {
   const dx = x1 - x0;
   const dz = z1 - z0;
   const len = Math.hypot(dx, dz);
   const ux = dx / len;
   const uz = dz / len;
-  // Perpendicular right vector
+  // Perpendicular vector
   const rx = -uz;
   const rz = ux;
   const hw = totalWidth * 0.5;
+  const cols = 5;
 
   const positions = [];
   const uvs = [];
@@ -930,23 +982,26 @@ function createConformingRoadMesh(THREE, x0, z0, x1, z1, totalWidth, segments, m
     const t = i / segments;
     const cx = x0 + dx * t;
     const cz = z0 + dz * t;
-    const lx = cx - rx * hw;
-    const lz = cz - rz * hw;
-    const rpx = cx + rx * hw;
-    const rpz = cz + rz * hw;
-    const ly = getGroundHeight(lx, lz) + yOffset;
-    const cy = getGroundHeight(cx, cz) + yOffset;
-    const ry = getGroundHeight(rpx, rpz) + yOffset;
+    const vCoord = vRepeatLen > 0 ? (len * t) / vRepeatLen : t;
 
-    // 3 vertices across width (left, center, right) so crowns match cross-slopes smoothly!
-    positions.push(lx, ly, lz, cx, cy, cz, rpx, ry, rpz);
-    const vCoord = (len * t) / 28;
-    uvs.push(0, vCoord, 0.5, vCoord, 1, vCoord);
+    for (let c = 0; c < cols; c++) {
+      const u = c / (cols - 1);
+      const side = (u - 0.5) * 2; // -1 .. +1
+      const px = cx + rx * hw * side;
+      const pz = cz + rz * hw * side;
+      const py = getGroundHeight(px, pz) + yOffset;
+      positions.push(px, py, pz);
+      uvs.push(u, vCoord);
+    }
 
     if (i < segments) {
-      const base = i * 3;
-      indices.push(base, base + 3, base + 1, base + 1, base + 3, base + 4);
-      indices.push(base + 1, base + 4, base + 2, base + 2, base + 4, base + 5);
+      const row0 = i * cols;
+      const row1 = (i + 1) * cols;
+      for (let c = 0; c < cols - 1; c++) {
+        // CCW upward (+Y) winding
+        indices.push(row0 + c, row0 + c + 1, row1 + c);
+        indices.push(row0 + c + 1, row1 + c + 1, row1 + c);
+      }
     }
   }
 
@@ -955,7 +1010,9 @@ function createConformingRoadMesh(THREE, x0, z0, x1, z1, totalWidth, segments, m
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
-  return new THREE.Mesh(geo, mat);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  return mesh;
 }
 
 /**
@@ -1033,20 +1090,20 @@ export function buildCityScene(THREE, scene, cityData) {
   for (const rx of ROAD_COORDS) {
     const isCableAve = (rx === -80 || rx === 0);
     const mesh = createConformingRoadMesh(
-      THREE, rx, -252, rx, 248, totalRibbonW, 84,
-      isCableAve ? cableRoadMat : stdRoadMat, 0.07
+      THREE, rx, -252, rx, 248, totalRibbonW, 88,
+      isCableAve ? cableRoadMat : stdRoadMat, 0.13, 28
     );
     group.add(mesh);
   }
   // East-West avenues
   for (const rz of ROAD_COORDS) {
     const mesh = createConformingRoadMesh(
-      THREE, -254, rz, 254, rz, totalRibbonW, 84, stdRoadMat, 0.09
+      THREE, -254, rz, 254, rz, totalRibbonW, 88, stdRoadMat, 0.16, 28
     );
     group.add(mesh);
   }
 
-  // Crisp zebra-crosswalk intersection squares on top of crossings
+  // Crisp zebra-crosswalk intersection squares on top of crossings (0..1 UV fit)
   const interMat = new THREE.MeshLambertMaterial({
     map: createIntersectionTexture(THREE),
     polygonOffset: true,
@@ -1057,18 +1114,20 @@ export function buildCityScene(THREE, scene, cityData) {
     for (const cz of ROAD_COORDS) {
       const patch = createConformingRoadMesh(
         THREE, cx, cz - ROAD_WIDTH * 0.54, cx, cz + ROAD_WIDTH * 0.54,
-        ROAD_WIDTH * 1.08, 4, interMat, 0.12
+        ROAD_WIDTH * 1.08, 4, interMat, 0.20, 0
       );
       group.add(patch);
     }
   }
 
   // Low yellow-painted center median divider on coastal boulevard (like hq3.jpg!)
-  const medianMat = new THREE.MeshLambertMaterial({ color: 0xd9a825 });
+  const medianMat = new THREE.MeshLambertMaterial({ color: 0xe6b422 });
   for (const segZ of [185, 215]) {
     const mH = getGroundHeight(0, segZ);
     const med = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.28, 22), medianMat);
-    med.position.set(0, mH + 0.18, segZ);
+    med.position.set(0, mH + 0.24, segZ);
+    med.castShadow = true;
+    med.receiveShadow = true;
     group.add(med);
   }
 
@@ -1076,28 +1135,30 @@ export function buildCityScene(THREE, scene, cityData) {
   const oceanGeo = new THREE.PlaneGeometry(1800, 700);
   oceanGeo.rotateX(-Math.PI / 2);
   const oceanMat = new THREE.MeshPhongMaterial({
-    color: 0x0b7ec2,
-    emissive: 0x06366d,
-    emissiveIntensity: 0.25,
-    shininess: 95,
-    specular: 0xbce8ff
+    color: 0x0b8bd6,
+    emissive: 0x064082,
+    emissiveIntensity: 0.28,
+    shininess: 110,
+    specular: 0xd8f3ff
   });
   const ocean = new THREE.Mesh(oceanGeo, oceanMat);
   ocean.position.set(0, -1.65, 610);
   group.add(ocean);
 
   // Crisp sunlit coastal surf foam strip along beach waterline
-  const surfMat = new THREE.MeshBasicMaterial({ color: 0xeaf7ff, transparent: true, opacity: 0.72 });
+  const surfMat = new THREE.MeshBasicMaterial({ color: 0xf2fbff, transparent: true, opacity: 0.78 });
   const surf = new THREE.Mesh(new THREE.PlaneGeometry(680, 6.5), surfMat);
   surf.rotation.x = -Math.PI / 2;
   surf.position.set(0, -1.52, WATER_Z - 4);
   group.add(surf);
 
   // Low white/concrete coastal seawall along West Side Beach boardwalk (hq3.jpg!)
-  const seawallMat = new THREE.MeshLambertMaterial({ color: 0xc9c6bc });
+  const seawallMat = new THREE.MeshLambertMaterial({ color: 0xd5d2c8 });
   for (const [sx, sw] of [[-148, 255], [148, 255]]) {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.9, 1.1), seawallMat);
     wall.position.set(sx, 0.2, 251);
+    wall.castShadow = true;
+    wall.receiveShadow = true;
     group.add(wall);
   }
 
@@ -1107,6 +1168,7 @@ export function buildCityScene(THREE, scene, cityData) {
   const pierDeckMat = new THREE.MeshLambertMaterial({ map: createPierWoodTexture(THREE) });
   const pierDeck = new THREE.Mesh(pierDeckGeo, pierDeckMat);
   pierDeck.position.set(0, 1.5, 290);
+  pierDeck.receiveShadow = true;
   pierGroup.add(pierDeck);
 
   const pilingGeo = new THREE.CylinderGeometry(0.6, 0.72, 6.5, 6);
@@ -1192,13 +1254,16 @@ export function buildCityScene(THREE, scene, cityData) {
     wedge.computeVertexNormals();
     const mesh = new THREE.Mesh(wedge, rampMat);
     mesh.position.set(r.x, baseY, r.z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     group.add(mesh);
   }
 
-  // 5. Detailed 1999 San Francisco Buildings, Awnings, Parapets & Landmark Pylon Signs
+  // 5. Detailed 1999 San Francisco Buildings, Striped Awnings, Billboards & Landmark Pylon Signs
   const matCache = new Map();
+  const awningMatCache = new Map();
   const roofMat = new THREE.MeshLambertMaterial({ color: 0x5c626b });
-  const parapetMat = new THREE.MeshLambertMaterial({ color: 0xd6d2c8 });
+  const parapetMat = new THREE.MeshLambertMaterial({ color: 0xe6e0d4 });
   const hvacMat = new THREE.MeshLambertMaterial({ color: 0x8e96a0 });
   const poleDarkMat = new THREE.MeshLambertMaterial({ color: 0x383e46 });
 
@@ -1213,11 +1278,36 @@ export function buildCityScene(THREE, scene, cityData) {
     return matCache.get(key);
   }
 
+  function getAwningMat(hex) {
+    if (!awningMatCache.has(hex)) {
+      awningMatCache.set(hex, new THREE.MeshLambertMaterial({
+        map: createStripedAwningTexture(THREE, hex)
+      }));
+    }
+    return awningMatCache.get(hex);
+  }
+
+  // Vibrant 1999 arcade rooftop billboards for downtown & avenue buildings
+  const billboardDefs = [
+    ['BAY RECORDS', 0xd62828, 0xffe600],
+    ['SUNSET SURF', 0x0284c7, 0xfff3b0],
+    ['CRAZY BURGER', 0xf77f00, 0xffffff],
+    ['PACIFIC COLA', 0xb91c1c, 0xffffff],
+    ['NAOMI ARCADE', 0x1d4ed8, 0xffea00],
+    ['GOLD COFFEE', 0x15803d, 0xfef08a]
+  ];
+  const billboardMats = billboardDefs.map(([txt, bg, fg]) => new THREE.MeshBasicMaterial({
+    map: createSignTexture(THREE, txt, bg, fg),
+    side: THREE.DoubleSide
+  }));
+
   const dummy = new THREE.Object3D();
   const corniceEntries = [];
   const hvacEntries = [];
+  let bIdx = 0;
 
   for (const b of cityData.buildings) {
+    bIdx++;
     const minGroundY = Math.min(
       getGroundHeight(b.x - b.w * 0.5, b.z - b.d * 0.5),
       getGroundHeight(b.x + b.w * 0.5, b.z - b.d * 0.5),
@@ -1230,6 +1320,7 @@ export function buildCityScene(THREE, scene, cityData) {
       getBuildingMats(b.color, b.style || 'retail')
     );
     mesh.position.set(b.x, minGroundY - 8 + totalH * 0.5, b.z);
+    mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
 
@@ -1243,14 +1334,29 @@ export function buildCityScene(THREE, scene, cityData) {
       hvacEntries.push({ x: b.x + b.w * 0.14, y: topY + 1.3, z: b.z - b.d * 0.12, sx: b.w * 0.35, sy: 2.2, sz: b.d * 0.32 });
     }
 
-    // Colorful retail shopfront awning band wrapping lower facade
+    // Colorful striped retail shopfront awning band wrapping lower facade
     if (b.style === 'retail' || b.landmark) {
       const awning = new THREE.Mesh(
-        new THREE.BoxGeometry(b.w + 1.6, 0.85, b.d + 1.6),
-        new THREE.MeshLambertMaterial({ color: b.awningColor || b.color })
+        new THREE.BoxGeometry(b.w + 1.8, 1.0, b.d + 1.8),
+        getAwningMat(b.awningColor || b.color)
       );
-      awning.position.set(b.x, avgGroundY + 4.3, b.z);
+      awning.position.set(b.x, avgGroundY + 4.4, b.z);
+      awning.castShadow = true;
       group.add(awning);
+    }
+
+    // Bold 1999 arcade rooftop billboards on selected non-landmark buildings!
+    if (!b.landmark && b.h >= 16 && b.h <= 38 && (bIdx % 7 === 0)) {
+      const bbMat = billboardMats[bIdx % billboardMats.length];
+      const bbW = Math.min(b.w * 0.86, 15.5);
+      const bb = new THREE.Mesh(new THREE.PlaneGeometry(bbW, 4.4), bbMat);
+      bb.position.set(b.x, topY + 3.6, b.z);
+      if (bIdx % 14 === 0) bb.rotation.y = Math.PI / 2;
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.0, 0.35), poleDarkMat);
+      pL.position.set(b.x - (bIdx % 14 === 0 ? 0 : bbW * 0.32), topY + 1.5, b.z - (bIdx % 14 === 0 ? bbW * 0.32 : 0));
+      const pR = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.0, 0.35), poleDarkMat);
+      pR.position.set(b.x + (bIdx % 14 === 0 ? 0 : bbW * 0.32), topY + 1.5, b.z + (bIdx % 14 === 0 ? bbW * 0.32 : 0));
+      group.add(bb, pL, pR);
     }
 
     // Extra iconic landmark silhouettes, bold storefront signs & tall retro roadside pylons!
@@ -1286,12 +1392,14 @@ export function buildCityScene(THREE, scene, cityData) {
         spire.rotation.y = Math.PI / 4;
         group.add(spire);
       } else if (b.landmark.id === 'tower') {
-        const needle = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.4, 2.2, 28, 8),
-          new THREE.MeshLambertMaterial({ color: 0xf1f5f9 })
+        // Iconic San Francisco Transamerica-style tapered pyramid spire!
+        const pyr = new THREE.Mesh(
+          new THREE.ConeGeometry(b.w * 0.44, 34, 4),
+          new THREE.MeshLambertMaterial({ color: 0xeaf0f6 })
         );
-        needle.position.set(b.x, topY + 14, b.z);
-        group.add(needle);
+        pyr.position.set(b.x, topY + 17, b.z);
+        pyr.rotation.y = Math.PI / 4;
+        group.add(pyr);
       } else if (b.landmark.id === 'stadium') {
         const poleMat = new THREE.MeshLambertMaterial({ color: 0xdce1e8 });
         const lightMat = new THREE.MeshBasicMaterial({ color: 0xfff8d6 });
@@ -1469,6 +1577,59 @@ export function buildCityScene(THREE, scene, cityData) {
   }
   group.add(instLampPoles, instLampArms, instLampHeads);
 
+  // 6C. Overhead San Francisco Intersection Traffic Signal Gantries (Instanced!)
+  const sigPoleGeo = new THREE.CylinderGeometry(0.18, 0.24, 7.6, 6);
+  const sigArmGeo = new THREE.BoxGeometry(9.5, 0.20, 0.20);
+  const sigBoxGeo = new THREE.BoxGeometry(0.55, 1.45, 0.45);
+  const sigBulbGeo = new THREE.SphereGeometry(0.16, 6, 6);
+  const sigHousingMat = new THREE.MeshLambertMaterial({ color: 0xe6a800 });
+  const sigGreenMat = new THREE.MeshBasicMaterial({ color: 0x22ff66 });
+  const sigRedMat = new THREE.MeshBasicMaterial({ color: 0xff2b2b });
+
+  const sigSpots = [];
+  for (const ix of [-160, -80, 0, 80, 160]) {
+    for (const iz of [-160, -80, 0, 80, 160]) {
+      const px = ix + 12.2;
+      const pz = iz + 12.2;
+      sigSpots.push({ px, pz, gy: getGroundHeight(px, pz) });
+    }
+  }
+  const instSigPoles = new THREE.InstancedMesh(sigPoleGeo, lampPoleMat, sigSpots.length);
+  const instSigArms = new THREE.InstancedMesh(sigArmGeo, lampPoleMat, sigSpots.length);
+  const instSigBoxes = new THREE.InstancedMesh(sigBoxGeo, sigHousingMat, sigSpots.length * 2);
+  const instSigGreens = new THREE.InstancedMesh(sigBulbGeo, sigGreenMat, sigSpots.length);
+  const instSigReds = new THREE.InstancedMesh(sigBulbGeo, sigRedMat, sigSpots.length);
+  for (let i = 0; i < sigSpots.length; i++) {
+    const s = sigSpots[i];
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+
+    dummy.position.set(s.px, s.gy + 3.8, s.pz);
+    dummy.updateMatrix();
+    instSigPoles.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(s.px - 4.75, s.gy + 7.4, s.pz);
+    dummy.updateMatrix();
+    instSigArms.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(s.px - 4.2, s.gy + 6.75, s.pz);
+    dummy.updateMatrix();
+    instSigBoxes.setMatrixAt(i * 2, dummy.matrix);
+
+    dummy.position.set(s.px - 8.2, s.gy + 6.75, s.pz);
+    dummy.updateMatrix();
+    instSigBoxes.setMatrixAt(i * 2 + 1, dummy.matrix);
+
+    dummy.position.set(s.px - 4.2, s.gy + 6.32, s.pz + 0.22);
+    dummy.updateMatrix();
+    instSigGreens.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(s.px - 8.2, s.gy + 7.12, s.pz - 0.22);
+    dummy.updateMatrix();
+    instSigReds.setMatrixAt(i, dummy.matrix);
+  }
+  group.add(instSigPoles, instSigArms, instSigBoxes, instSigGreens, instSigReds);
+
   // 7. Knockable Destructible Street Props (returned so game.js can launch them on impact!)
   const coneGeo = new THREE.ConeGeometry(0.45, 1.15, 6);
   const coneMat = new THREE.MeshLambertMaterial({ color: 0xff5400 });
@@ -1510,7 +1671,62 @@ export function buildCityScene(THREE, scene, cityData) {
     propMeshes.push(p);
   }
 
-  // 8. Iconic Golden Gate Red Suspension Bridge Silhouette on the Horizon!
+  // 7B. Iconic Crazy Taxi Strolling Sidewalk Pedestrians (leap away if you barrel onto the curb!)
+  const pedestrians = [];
+  const pedRng = mulberry32(9919991);
+  const pedShirtColors = [0xe63946, 0x2563eb, 0xf59e0b, 0x10b981, 0x9333ea, 0xec4899, 0x06b6d4, 0xffffff];
+  const pedSkinColors = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac];
+  const pedPantsMat = new THREE.MeshLambertMaterial({ color: 0x1f2937 });
+  const pedLegGeo = new THREE.BoxGeometry(0.22, 0.86, 0.22);
+  const pedTorsoGeo = new THREE.BoxGeometry(0.60, 0.76, 0.34);
+  const pedHeadGeo = new THREE.SphereGeometry(0.25, 7, 7);
+
+  for (let i = 0; i < 34; i++) {
+    const road = ROAD_COORDS[Math.floor(pedRng() * ROAD_COORDS.length)];
+    const axis = pedRng() < 0.5 ? 'z' : 'x';
+    const side = pedRng() < 0.5 ? -13.2 : 13.2;
+    const along = -200 + pedRng() * 400;
+    const px = axis === 'z' ? road + side : along;
+    const pz = axis === 'z' ? along : road + side;
+
+    const pGroup = new THREE.Group();
+    const shirtMat = new THREE.MeshLambertMaterial({ color: pedShirtColors[i % pedShirtColors.length] });
+    const skinMat = new THREE.MeshLambertMaterial({ color: pedSkinColors[i % pedSkinColors.length] });
+    const lLeg = new THREE.Mesh(pedLegGeo, pedPantsMat);
+    lLeg.position.set(-0.15, 0.43, 0);
+    const rLeg = new THREE.Mesh(pedLegGeo, pedPantsMat);
+    rLeg.position.set(0.15, 0.43, 0);
+    const torso = new THREE.Mesh(pedTorsoGeo, shirtMat);
+    torso.position.y = 1.24;
+    const head = new THREE.Mesh(pedHeadGeo, skinMat);
+    head.position.y = 1.88;
+    pGroup.add(lLeg, rLeg, torso, head);
+
+    const gy = getGroundHeight(px, pz);
+    pGroup.position.set(px, gy, pz);
+    group.add(pGroup);
+
+    pedestrians.push({
+      mesh: pGroup,
+      lLeg,
+      rLeg,
+      axis,
+      road,
+      side,
+      x: px,
+      y: gy,
+      z: pz,
+      dir: pedRng() < 0.5 ? 1 : -1,
+      speed: 2.0 + pedRng() * 1.4,
+      phase: pedRng() * Math.PI * 2,
+      dodgeTimer: 0,
+      dodgeVx: 0,
+      dodgeVz: 0,
+      dodgeVy: 0
+    });
+  }
+
+  // 8. Iconic Golden Gate Red Suspension Bridge Silhouette + White Bay Sailboats on the Horizon!
   const bridgeGroup = new THREE.Group();
   const bridgeMat = new THREE.MeshLambertMaterial({ color: 0xc93b2b });
   const bridgeSpan = new THREE.Mesh(new THREE.BoxGeometry(420, 3.0, 9), bridgeMat);
@@ -1518,7 +1734,6 @@ export function buildCityScene(THREE, scene, cityData) {
   bridgeGroup.add(bridgeSpan);
 
   for (const tx of [-285, -75]) {
-    // Twin Art-Deco tower legs + cross braces
     for (const tz of [419, 431]) {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(4.5, 82, 4.5), bridgeMat);
       leg.position.set(tx, 39, tz);
@@ -1530,7 +1745,6 @@ export function buildCityScene(THREE, scene, cityData) {
       bridgeGroup.add(brace);
     }
   }
-  // Sweeping catenary suspension cables between towers
   for (let i = 0; i < 14; i++) {
     const t0 = i / 14;
     const t1 = (i + 1) / 14;
@@ -1546,5 +1760,31 @@ export function buildCityScene(THREE, scene, cityData) {
   }
   group.add(bridgeGroup);
 
-  return { group, propMeshes, skyDome };
+  // Sunlit California sailboats cruising out on the turquoise bay!
+  const sailboats = [];
+  const hullMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+  const sailMat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  const mastMat = new THREE.MeshLambertMaterial({ color: 0x7c5c3e });
+  const boatCoords = [[-130, 355], [-60, 388], [85, 342], [170, 376], [230, 330]];
+  for (let i = 0; i < boatCoords.length; i++) {
+    const [bx, bz] = boatCoords[i];
+    const boat = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.2, 9.5), hullMat);
+    hull.position.y = 0.2;
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 11, 5), mastMat);
+    mast.position.set(0, 5.8, -0.5);
+    const sailGeo = new THREE.BufferGeometry();
+    sailGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+      0, 1.8, -0.4,  0, 10.8, -0.4,  0, 2.2, 4.8
+    ], 3));
+    sailGeo.computeVertexNormals();
+    const sail = new THREE.Mesh(sailGeo, sailMat);
+    boat.add(hull, mast, sail);
+    boat.position.set(bx, -1.5, bz);
+    boat.rotation.y = 0.6 + i * 0.7;
+    group.add(boat);
+    sailboats.push({ mesh: boat, baseY: -1.5, phase: i * 1.3 });
+  }
+
+  return { group, propMeshes, skyDome, pedestrians, sailboats };
 }

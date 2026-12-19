@@ -921,8 +921,8 @@ function createOverheadArrow() {
   });
 
   const mesh = new THREE.Mesh(extrude, mat);
-  // Slight forward tilt so camera clearly sees top & beveled front edges (hq2/hq3!)
-  pivot.rotation.x = 0.24;
+  // Tilted toward the camera so the iconic chunky 3D arrowhead silhouette reads clearly from every angle!
+  pivot.rotation.x = 0.62;
   pivot.add(mesh);
   return { pivot, mesh, mat };
 }
@@ -950,7 +950,7 @@ function createPassengerVisual(colorHex) {
   });
   const ring = new THREE.Mesh(new THREE.RingGeometry(4.5, 5.7, 24), ringMat);
   ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.22;
+  ring.position.y = 0.28;
   group.add(ring);
 
   const innerRing = new THREE.Mesh(
@@ -958,7 +958,7 @@ function createPassengerVisual(colorHex) {
     new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
   );
   innerRing.rotation.x = -Math.PI / 2;
-  innerRing.position.y = 0.21;
+  innerRing.position.y = 0.27;
   group.add(innerRing);
 
   // Subtle translucent vertical aura
@@ -1112,10 +1112,16 @@ function createTrafficCarMesh(colorHex, vehicleKind) {
     g.add(wm, hm);
   }
 
+  // Enable directional sun shadows on traffic vehicles
+  g.traverse((obj) => {
+    if (obj.isMesh) obj.castShadow = true;
+  });
+
   // Contact Drop Shadow underneath every traffic car (crucial for grounded NAOMI look!)
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.28, l * 1.15), getTrafficShadowMat());
   shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.09;
+  shadow.position.y = 0.24;
+  shadow.castShadow = false;
   g.add(shadow);
 
   return g;
@@ -1141,11 +1147,14 @@ export class CrazyTaxiGame {
     this.bestEarnings = this._loadHighScore();
     this.lastCountdownSec = 11;
 
-    // Active fare & combo state
+    // Active fare, combo & HUD animation state
     this.activeFare = null;
     this.comboCount = 0;
     this.comboTimer = 0;
     this.calloutTimer = 0;
+    this.voiceCaptionTimer = 0;
+    this.timeBonusTimer = 0;
+    this.cameraShake = 0;
 
     // Input state
     this.keys = {};
@@ -1174,14 +1183,26 @@ export class CrazyTaxiGame {
       gear: 'D'
     };
 
-    // World entities
+    // World entities & arcade FX pools
     this.cityData = generateCityData();
     this.propMeshes = [];
+    this.pedestrians = [];
+    this.sailboats = [];
     this.traffic = [];
     this.passengers = [];
     this.smokeParticles = [];
+    this.cashParticles = [];
+    this.sparkParticles = [];
+    this.skidMarks = [];
+    this.skidCursor = 0;
     this.skyDome = null;
+    this.sunLight = null;
+    this.sunTarget = null;
     this._projVec = new THREE.Vector3();
+
+    this.audio.onVoiceCaption = (speaker, text, role, durationMs) => {
+      this._showVoiceCaption(speaker, text, role, (durationMs || 2200) / 1000);
+    };
 
     this._initThree();
     this._initTraffic();
@@ -1225,39 +1246,65 @@ export class CrazyTaxiGame {
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer = renderer;
 
     const scene = new THREE.Scene();
     // Crisp California sky fallback + airy sunlit coastal haze matching NAOMI footage
-    scene.background = new THREE.Color(0x4b8cf0);
-    scene.fog = new THREE.Fog(0xa8cef4, 215, 590);
+    scene.background = new THREE.Color(0x3d90fa);
+    scene.fog = new THREE.Fog(0xaed4fa, 225, 610);
     this.scene = scene;
 
     const camera = new THREE.PerspectiveCamera(68, 16 / 9, 0.5, 1100);
     this.camera = camera;
     scene.add(camera);
 
-    // Crisp bright 1999 Sega arcade daylight lighting
-    const hemi = new THREE.HemisphereLight(0xeef6ff, 0x7d7568, 1.08);
+    // Sun-drenched 1999 Sega NAOMI arcade daylight + moving directional shadow frustum
+    const hemi = new THREE.HemisphereLight(0xdaf0ff, 0x8a7d6c, 1.05);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff8e6, 1.42);
-    sun.position.set(170, 290, 130);
+    const sunTarget = new THREE.Object3D();
+    sunTarget.position.set(0, 0, 165);
+    scene.add(sunTarget);
+    this.sunTarget = sunTarget;
+
+    const sun = new THREE.DirectionalLight(0xfff4d6, 1.55);
+    sun.position.set(65, 110, 220);
+    sun.target = sunTarget;
+    sun.castShadow = true;
+    sun.shadow.mapSize.width = 1024;
+    sun.shadow.mapSize.height = 1024;
+    sun.shadow.camera.near = 20;
+    sun.shadow.camera.far = 280;
+    sun.shadow.camera.left = -78;
+    sun.shadow.camera.right = 78;
+    sun.shadow.camera.top = 78;
+    sun.shadow.camera.bottom = -78;
+    sun.shadow.bias = -0.0008;
     scene.add(sun);
+    this.sunLight = sun;
 
     // Giant Floating 3D Glossy Green Overhead Arrow anchored in top-center of camera view!
     this.arrow = createOverheadArrow();
     this.arrow.pivot.position.set(0, 1.48, -4.65);
-    this.arrow.pivot.scale.set(0.68, 0.68, 0.68);
+    this.arrow.pivot.scale.set(0.72, 0.72, 0.72);
     camera.add(this.arrow.pivot);
 
-    // Build Sunny 1999 San Francisco City + Painted Cumulus Sky Dome
+    // Build Sunny 1999 San Francisco City + Painted Cumulus Sky Dome + Street Life
     const built = buildCityScene(THREE, scene, this.cityData);
     this.propMeshes = built.propMeshes;
     this.skyDome = built.skyDome;
+    this.pedestrians = built.pedestrians || [];
+    this.sailboats = built.sailboats || [];
 
-    // Build Yellow Convertible Taxi + Ground Contact Shadow
+    // Build Yellow Convertible Taxi + Ground Contact Shadow (enable real shadows on cab!)
     this.taxiVisual = createTaxiMesh(this.driver);
+    this.taxiVisual.root.traverse((obj) => {
+      if (obj.isMesh) obj.castShadow = true;
+    });
     scene.add(this.taxiVisual.root);
     scene.add(this.taxiVisual.groundShadow);
 
@@ -1268,7 +1315,7 @@ export class CrazyTaxiGame {
       new THREE.MeshBasicMaterial({ map: createDropZoneTexture(), transparent: true, side: THREE.DoubleSide })
     );
     dropPad.rotation.x = -Math.PI / 2;
-    dropPad.position.y = 0.28;
+    dropPad.position.y = 0.30;
 
     const fenceTex = createDropFenceTexture();
     const dropFence = new THREE.Mesh(
@@ -1276,7 +1323,7 @@ export class CrazyTaxiGame {
       new THREE.MeshBasicMaterial({
         map: fenceTex,
         transparent: true,
-        opacity: 0.78,
+        opacity: 0.80,
         side: THREE.DoubleSide,
         depthWrite: false
       })
@@ -1285,7 +1332,7 @@ export class CrazyTaxiGame {
 
     const dropBeam = new THREE.Mesh(
       new THREE.CylinderGeometry(7.0, 9.2, 100, 16, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0x39ff7a, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: 0x39ff7a, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false })
     );
     dropBeam.position.y = 50;
     dropGroup.add(dropPad, dropFence, dropBeam);
@@ -1303,6 +1350,62 @@ export class CrazyTaxiGame {
       m.visible = false;
       scene.add(m);
       this.smokeParticles.push({ mesh: m, life: 0, maxLife: 0.45, vx: 0, vy: 0, vz: 0 });
+    }
+
+    // 3D Flying Cash Bill particle pool (iconic Crazy Taxi money burst on stunts & drop-offs!)
+    const cashCanvas = document.createElement('canvas');
+    cashCanvas.width = 64;
+    cashCanvas.height = 32;
+    const cctx = cashCanvas.getContext('2d');
+    cctx.fillStyle = '#22c55e';
+    cctx.fillRect(0, 0, 64, 32);
+    cctx.strokeStyle = '#14532d';
+    cctx.lineWidth = 4;
+    cctx.strokeRect(2, 2, 60, 28);
+    cctx.fillStyle = '#dcfce7';
+    cctx.font = '900 22px Impact, sans-serif';
+    cctx.textAlign = 'center';
+    cctx.textBaseline = 'middle';
+    cctx.fillText('$', 32, 17);
+    const cashTex = new THREE.CanvasTexture(cashCanvas);
+    cashTex.colorSpace = THREE.SRGBColorSpace;
+    const cashGeo = new THREE.PlaneGeometry(0.85, 0.42);
+    const cashMat = new THREE.MeshBasicMaterial({ map: cashTex, side: THREE.DoubleSide });
+    for (let i = 0; i < 28; i++) {
+      const m = new THREE.Mesh(cashGeo, cashMat);
+      m.visible = false;
+      scene.add(m);
+      this.cashParticles.push({ mesh: m, life: 0, maxLife: 1.05, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0 });
+    }
+
+    // Arcade collision spark burst pool
+    const sparkGeo = new THREE.BoxGeometry(0.18, 0.18, 0.55);
+    const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffd000 });
+    for (let i = 0; i < 20; i++) {
+      const m = new THREE.Mesh(sparkGeo, sparkMat);
+      m.visible = false;
+      scene.add(m);
+      this.sparkParticles.push({ mesh: m, life: 0, maxLife: 0.35, vx: 0, vy: 0, vz: 0 });
+    }
+
+    // Persistent asphalt tire skid mark decal ring buffer (Crazy Drift & hard braking!)
+    const skidGeo = new THREE.PlaneGeometry(0.42, 1.35);
+    skidGeo.rotateX(-Math.PI / 2);
+    for (let i = 0; i < 96; i++) {
+      const sm = new THREE.Mesh(
+        skidGeo,
+        new THREE.MeshBasicMaterial({
+          color: 0x14161a,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -5
+        })
+      );
+      sm.visible = false;
+      scene.add(sm);
+      this.skidMarks.push({ mesh: sm, life: 0, maxLife: 5.5 });
     }
 
     this._resize();
@@ -1424,10 +1527,13 @@ export class CrazyTaxiGame {
   // ---------------------------------------------------------------------------
   // Game Lifecycle
   // ---------------------------------------------------------------------------
-  selectDriver(idx) {
+  selectDriver(idx, speakPreview = false) {
     this.driverIdx = (idx + DRIVERS.length) % DRIVERS.length;
     this.taxiVisual.setDriverAppearance(this.driver);
     this._updateDriverUi();
+    if (speakPreview) {
+      this.audio.speakDriverSelect(this.driver);
+    }
   }
 
   startGame() {
@@ -1443,6 +1549,7 @@ export class CrazyTaxiGame {
     this.activeFare = null;
     this.comboCount = 0;
     this.comboTimer = 0;
+    this.cameraShake = 0;
     this.lastCountdownSec = 11;
     this.dropZone.group.visible = false;
     this.taxiVisual.passengerSeatGroup.visible = false;
@@ -1477,11 +1584,24 @@ export class CrazyTaxiGame {
       p.mesh.position.set(p.x, p.y, p.z);
       p.mesh.rotation.set(0, 0, 0);
     }
+    for (const sk of this.skidMarks) {
+      sk.life = 0;
+      sk.mesh.visible = false;
+    }
+    for (const cp of this.cashParticles) {
+      cp.life = 0;
+      cp.mesh.visible = false;
+    }
+    for (const sp of this.sparkParticles) {
+      sp.life = 0;
+      sp.mesh.visible = false;
+    }
 
     this._spawnInitialPassengers();
     this._syncOverlays();
-    // Iconic giant orange-red "GO!" callout right over the cab (exact match to hq1.jpg!)
-    this._showCallout('GO!', '#ff5a00', 1.05, true);
+    // Iconic giant orange-red "GO!" callout + Announcer "Hey hey hey! Make some crazy money! Ready? GO!"
+    this._showCallout('GO!', '#ff5a00', 1.1, true);
+    this.audio.speakStartGo(this.driver);
     this._updateHud();
   }
 
@@ -1491,10 +1611,15 @@ export class CrazyTaxiGame {
     this.audio.stopMusic();
     this.audio.playTimeOver();
 
+    const sl = document.getElementById('dash-speedlines');
+    if (sl) sl.classList.remove('active');
+
     if (this.earnings > this.bestEarnings) {
       this.bestEarnings = Math.round(this.earnings);
       this._saveHighScore(this.bestEarnings);
     }
+    const lic = computeLicenseRank(this.earnings);
+    this.audio.speakTimeOver(lic.rank, lic.title);
     this._syncOverlays();
     this._updateHud();
   }
@@ -1574,9 +1699,25 @@ export class CrazyTaxiGame {
       }
     }
 
+    if (this.voiceCaptionTimer > 0) {
+      this.voiceCaptionTimer -= dt;
+      if (this.voiceCaptionTimer <= 0) {
+        const vb = document.getElementById('voice-banner');
+        if (vb) vb.classList.add('hidden');
+      }
+    }
+    if (this.timeBonusTimer > 0) {
+      this.timeBonusTimer -= dt;
+      if (this.timeBonusTimer <= 0) {
+        const tb = document.getElementById('time-bonus-pop');
+        if (tb) tb.classList.add('hidden');
+      }
+    }
+
     if (this.mode !== 'PLAYING' || this.paused) {
       this.audio.setDriveState(0, 0, false, false);
       this._stepTraffic(dt);
+      this._stepCityLife(dt);
       this._animateVisuals(dt);
       this._updateTitleCamera(dt);
       return;
@@ -1590,6 +1731,7 @@ export class CrazyTaxiGame {
     if (this.clock <= 10.0 && Math.ceil(this.clock) < this.lastCountdownSec && this.clock > 0) {
       this.lastCountdownSec = Math.ceil(this.clock);
       this.audio.playCountdownTick();
+      this.audio.speakCountdown(this.lastCountdownSec);
     }
     if (this.clock <= 0) {
       this._endGame();
@@ -1603,6 +1745,7 @@ export class CrazyTaxiGame {
       if (this.activeFare.timeLeft <= 0) {
         this._showCallout('CUSTOMER BAILED!', '#ff3b30', 1.6);
         this.audio.playCrash();
+        this.audio.speakCustomerBail();
         this.activeFare = null;
         this.dropZone.group.visible = false;
         this.taxiVisual.passengerSeatGroup.visible = false;
@@ -1624,12 +1767,16 @@ export class CrazyTaxiGame {
         }
       }
     }
+    if (this.cameraShake > 0) {
+      this.cameraShake = Math.max(0, this.cameraShake - dt * 2.8);
+    }
 
     this._stepCabPhysics(dt, inp);
     this._stepTraffic(dt);
     this._stepProps(dt);
+    this._stepCityLife(dt);
     this._stepPassengersAndDropoff(dt);
-    this._stepSmoke(dt);
+    this._stepFX(dt);
     this._animateVisuals(dt);
     this._updateChaseCamera(dt);
     this._updateOverheadArrow(dt);
@@ -1660,7 +1807,9 @@ export class CrazyTaxiGame {
       const fz = -Math.cos(c.heading);
       c.vx += fx * 22;
       c.vz += fz * 22;
+      this.cameraShake = Math.max(this.cameraShake, 0.35);
       this.audio.playCrazyDash();
+      this.audio.speakCrazyDash(this.driver);
       this._showCallout('CRAZY DASH!', '#5ce1ff', 1.0);
     }
 
@@ -1722,12 +1871,16 @@ export class CrazyTaxiGame {
         c.driftAccum += dt;
         if (this.frameCount % 2 === 0) {
           this._spawnSmoke(c.x - nfx * 1.6, c.y + 0.25, c.z - nfz * 1.6);
+          this._spawnSkidPair(c.x, c.z, c.heading, nfx, nfz, nrx, nrz);
         }
         if (c.driftAccum >= 0.85) {
           c.driftAccum = 0;
           this._awardCrazyBonus('CRAZY DRIFT!', 15);
         }
       } else {
+        if (inp.brake > 0.6 && forwardVel > 14 && this.frameCount % 3 === 0) {
+          this._spawnSkidPair(c.x, c.z, c.heading, nfx, nfz, nrx, nrz);
+        }
         c.driftAccum = Math.max(0, c.driftAccum - dt * 2);
       }
     }
@@ -1742,7 +1895,12 @@ export class CrazyTaxiGame {
       c.z = col.z;
       const vn = c.vx * col.normalX + c.vz * col.normalZ;
       if (vn < 0) {
-        if (-vn > 14) this.audio.playCrash();
+        if (-vn > 12) {
+          this.audio.playCrash();
+          this.cameraShake = Math.max(this.cameraShake, 0.45);
+          this._spawnSparks(c.x - col.normalX * 1.4, c.y + 0.8, c.z - col.normalZ * 1.4, 8);
+          this.audio.speakCrash(this.driver, !!this.activeFare);
+        }
         c.vx -= col.normalX * vn * 1.35;
         c.vz -= col.normalZ * vn * 1.35;
         c.vx *= 0.78;
@@ -1758,6 +1916,7 @@ export class CrazyTaxiGame {
     const onPier = Math.abs(c.x) <= PIER_HALF_W - 1.2 && c.z >= 246 && c.z <= PIER_END_Z - 2;
     if (c.z > WATER_Z + 2 && !onPier) {
       this.audio.playCrash();
+      this.cameraShake = Math.max(this.cameraShake, 0.4);
       this._showCallout('WATCH THE OCEAN!', '#5ce1ff', 1.2);
       c.z = 254;
       c.vx *= 0.25;
@@ -1791,6 +1950,8 @@ export class CrazyTaxiGame {
           const jumpTip = Math.min(80, Math.round(c.airtime * 32));
           this._awardCrazyBonus('CRAZY JUMP!', jumpTip);
           this._spawnSmoke(c.x, c.y + 0.3, c.z);
+          this._spawnSparks(c.x, c.y + 0.25, c.z, 6);
+          this.cameraShake = Math.max(this.cameraShake, 0.32);
         }
         c.grounded = true;
         c.airtime = 0;
@@ -1816,6 +1977,11 @@ export class CrazyTaxiGame {
     if (c.dashTimer > 0) {
       const fScale = 0.8 + Math.random() * 0.6;
       this.taxiVisual.flameGroup.scale.set(1, 1, fScale);
+    }
+
+    const sl = document.getElementById('dash-speedlines');
+    if (sl) {
+      sl.classList.toggle('active', c.dashTimer > 0 || c.speed > d.topSpeed * 0.96);
     }
   }
 
@@ -1862,7 +2028,10 @@ export class CrazyTaxiGame {
           c.vx = c.vx * 0.55 + nx * 12;
           c.vz = c.vz * 0.55 + nz * 12;
           car.nearMissCooldown = 1.6;
+          this.cameraShake = Math.max(this.cameraShake, 0.5);
+          this._spawnSparks((c.x + car.x) * 0.5, c.y + 0.9, (c.z + car.z) * 0.5, 10);
           this.audio.playCrash();
+          this.audio.speakCrash(this.driver, !!this.activeFare);
         } else if (dist < hitDist + 3.0 && c.speed > 24 && car.nearMissCooldown <= 0 && Math.abs(c.y - gy) < 3.0) {
           car.nearMissCooldown = 1.8;
           this._awardCrazyBonus('CRAZY THROUGH!', 12);
@@ -1956,6 +2125,7 @@ export class CrazyTaxiGame {
         drawLandmarkPostcard(prevCanvas, p.dest);
 
         this.audio.playPickup();
+        this.audio.speakPickup(this.driver, p.dest.name);
         this._showCallout(`TAKE ME TO ${p.dest.name}!`, '#39ff7a', 2.0);
         break;
       }
@@ -1977,7 +2147,10 @@ export class CrazyTaxiGame {
         this.lastCountdownSec = Math.ceil(this.clock) + 1;
 
         this.audio.playDropoff(rating.label === 'SPEEDY!');
+        this.audio.speakDropoff(rating.label, rating.timeBonus, this.driver);
         this._showCallout(`${rating.label}  +$${totalPayout.toFixed(0)}  +${rating.timeBonus}s`, rating.color, 2.2);
+        this._showTimeBonusPop(rating.timeBonus);
+        this._spawnCashBurst(c.x, c.y + 2.0, c.z, rating.label === 'SPEEDY!' ? 14 : 8);
 
         this.activeFare = null;
         this.dropZone.group.visible = false;
@@ -1997,8 +2170,74 @@ export class CrazyTaxiGame {
       this.earnings += tip;
     }
     this.audio.playBonusTick(this.comboCount);
+    this.audio.speakStunt(label, this.comboCount, this.driver, !!this.activeFare);
+    this._spawnCashBurst(this.cab.x, this.cab.y + 1.8, this.cab.z, Math.min(8, 3 + this.comboCount));
     const multTag = this.comboCount > 1 ? ` ${this.comboCount}X` : '';
     this._showCallout(`${label}${multTag} +$${tip}`, '#ffe600', 1.15);
+  }
+
+  _stepCityLife(dt) {
+    const c = this.cab;
+    const t = this.frameCount * 0.05;
+
+    // Gentle bobbing sailboats on the sunlit Pacific bay
+    for (let i = 0; i < this.sailboats.length; i++) {
+      const b = this.sailboats[i];
+      b.mesh.position.y = b.baseY + Math.sin(t + b.phase) * 0.25;
+      b.mesh.rotation.z = Math.sin(t * 0.9 + b.phase) * 0.05;
+    }
+
+    // Animated strolling sidewalk pedestrians (dive out of the way like 1999 Crazy Taxi!)
+    for (let i = 0; i < this.pedestrians.length; i++) {
+      const p = this.pedestrians[i];
+      if (p.dodgeTimer > 0) {
+        p.dodgeTimer -= dt;
+        p.x += p.dodgeVx * dt;
+        p.z += p.dodgeVz * dt;
+        p.dodgeVy -= 20 * dt;
+        p.y += p.dodgeVy * dt;
+        const gy = getGroundHeight(p.x, p.z);
+        if (p.y < gy) {
+          p.y = gy;
+          p.dodgeVy = 0;
+        }
+        p.mesh.position.set(p.x, p.y, p.z);
+        p.mesh.rotation.z = Math.sin(p.dodgeTimer * 14) * 0.35;
+        continue;
+      }
+
+      p.mesh.rotation.z = 0;
+      if (p.axis === 'z') {
+        p.z += p.dir * p.speed * dt;
+        if (p.z > 236) p.dir = -1;
+        if (p.z < -236) p.dir = 1;
+        p.mesh.rotation.y = p.dir > 0 ? 0 : Math.PI;
+      } else {
+        p.x += p.dir * p.speed * dt;
+        if (p.x > 236) p.dir = -1;
+        if (p.x < -236) p.dir = 1;
+        p.mesh.rotation.y = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      }
+
+      p.y = getGroundHeight(p.x, p.z);
+      p.mesh.position.set(p.x, p.y, p.z);
+      const stride = Math.sin(this.frameCount * 0.16 + p.phase) * 0.45;
+      p.lLeg.rotation.x = stride;
+      p.rLeg.rotation.x = -stride;
+
+      if (this.mode === 'PLAYING' && c.speed > 7) {
+        const dx = p.x - c.x;
+        const dz = p.z - c.z;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < 64 && Math.abs(p.y - c.y) < 3.0) {
+          const d = Math.sqrt(dSq) || 1;
+          p.dodgeVx = (dx / d) * 11;
+          p.dodgeVz = (dz / d) * 11;
+          p.dodgeVy = 5.5;
+          p.dodgeTimer = 0.65;
+        }
+      }
+    }
   }
 
   _spawnSmoke(x, y, z) {
@@ -2017,7 +2256,61 @@ export class CrazyTaxiGame {
     }
   }
 
-  _stepSmoke(dt) {
+  _spawnCashBurst(x, y, z, count) {
+    let spawned = 0;
+    for (let i = 0; i < this.cashParticles.length && spawned < count; i++) {
+      const cp = this.cashParticles[i];
+      if (cp.life <= 0) {
+        cp.life = cp.maxLife;
+        cp.mesh.position.set(x + (Math.random() - 0.5) * 1.2, y, z + (Math.random() - 0.5) * 1.2);
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 3.5 + Math.random() * 6.5;
+        cp.vx = Math.cos(ang) * spd + this.cab.vx * 0.25;
+        cp.vz = Math.sin(ang) * spd + this.cab.vz * 0.25;
+        cp.vy = 6.5 + Math.random() * 5.0;
+        cp.rx = (Math.random() - 0.5) * 10;
+        cp.ry = (Math.random() - 0.5) * 12;
+        cp.mesh.visible = true;
+        spawned++;
+      }
+    }
+  }
+
+  _spawnSparks(x, y, z, count) {
+    let spawned = 0;
+    for (let i = 0; i < this.sparkParticles.length && spawned < count; i++) {
+      const sp = this.sparkParticles[i];
+      if (sp.life <= 0) {
+        sp.life = sp.maxLife;
+        sp.mesh.position.set(x, y, z);
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 6 + Math.random() * 11;
+        sp.vx = Math.cos(ang) * spd;
+        sp.vz = Math.sin(ang) * spd;
+        sp.vy = 3.5 + Math.random() * 5.5;
+        sp.mesh.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+        sp.mesh.visible = true;
+        spawned++;
+      }
+    }
+  }
+
+  _spawnSkidPair(cx, cz, heading, fx, fz, rx, rz) {
+    for (const side of [-1.05, 1.05]) {
+      const sk = this.skidMarks[this.skidCursor];
+      this.skidCursor = (this.skidCursor + 1) % this.skidMarks.length;
+      const wx = cx - fx * 1.56 + rx * side;
+      const wz = cz - fz * 1.56 + rz * side;
+      const wy = getGroundHeight(wx, wz) + 0.23;
+      sk.life = sk.maxLife;
+      sk.mesh.position.set(wx, wy, wz);
+      sk.mesh.rotation.set(0, heading, 0);
+      sk.mesh.material.opacity = 0.52;
+      sk.mesh.visible = true;
+    }
+  }
+
+  _stepFX(dt) {
     for (let i = 0; i < this.smokeParticles.length; i++) {
       const sp = this.smokeParticles[i];
       if (sp.life <= 0) continue;
@@ -2032,6 +2325,50 @@ export class CrazyTaxiGame {
       const t = 1 - sp.life / sp.maxLife;
       sp.mesh.scale.setScalar(0.5 + t * 1.9);
       sp.mesh.material.opacity = (1 - t) * 0.55;
+    }
+
+    for (let i = 0; i < this.cashParticles.length; i++) {
+      const cp = this.cashParticles[i];
+      if (cp.life <= 0) continue;
+      cp.life -= dt;
+      if (cp.life <= 0) {
+        cp.mesh.visible = false;
+        continue;
+      }
+      cp.vy -= 11.5 * dt;
+      cp.vx *= Math.pow(0.45, dt);
+      cp.vz *= Math.pow(0.45, dt);
+      cp.mesh.position.x += cp.vx * dt;
+      cp.mesh.position.y += cp.vy * dt;
+      cp.mesh.position.z += cp.vz * dt;
+      cp.mesh.rotation.x += cp.rx * dt;
+      cp.mesh.rotation.y += cp.ry * dt;
+    }
+
+    for (let i = 0; i < this.sparkParticles.length; i++) {
+      const sp = this.sparkParticles[i];
+      if (sp.life <= 0) continue;
+      sp.life -= dt;
+      if (sp.life <= 0) {
+        sp.mesh.visible = false;
+        continue;
+      }
+      sp.vy -= 22 * dt;
+      sp.mesh.position.x += sp.vx * dt;
+      sp.mesh.position.y += sp.vy * dt;
+      sp.mesh.position.z += sp.vz * dt;
+      sp.mesh.scale.setScalar(sp.life / sp.maxLife);
+    }
+
+    for (let i = 0; i < this.skidMarks.length; i++) {
+      const sk = this.skidMarks[i];
+      if (sk.life <= 0) continue;
+      sk.life -= dt;
+      if (sk.life <= 0) {
+        sk.mesh.visible = false;
+        continue;
+      }
+      sk.mesh.material.opacity = Math.min(0.52, (sk.life / sk.maxLife) * 0.72);
     }
   }
 
@@ -2074,10 +2411,17 @@ export class CrazyTaxiGame {
     const gy = getGroundHeight(c.x, c.z);
     const heightAboveGround = Math.max(0, c.y - gy);
     const shadowScale = clamp(1 - heightAboveGround * 0.045, 0.45, 1.0);
-    this.taxiVisual.groundShadow.position.set(c.x, gy + 0.13, c.z);
+    this.taxiVisual.groundShadow.position.set(c.x, gy + 0.24, c.z);
     this.taxiVisual.groundShadow.rotation.y = c.heading;
     this.taxiVisual.groundShadow.scale.set(shadowScale, 1, shadowScale);
     this.taxiVisual.groundShadow.shadowMat.opacity = clamp(0.88 - heightAboveGround * 0.06, 0.18, 0.88);
+
+    // Keep real-time directional sun shadow frustum centered around the player cab!
+    if (this.sunLight && this.sunTarget) {
+      this.sunTarget.position.set(c.x, c.y, c.z);
+      this.sunLight.position.set(c.x + 65, c.y + 115, c.z + 55);
+      this.sunTarget.updateMatrixWorld();
+    }
   }
 
   _updateChaseCamera(dt) {
@@ -2098,7 +2442,10 @@ export class CrazyTaxiGame {
     this.camera.position.y += (desiredY - this.camera.position.y) * lerpRate;
     this.camera.position.z += (desiredZ - this.camera.position.z) * lerpRate;
 
-    this.camera.lookAt(c.x + fx * 8.0, c.y + 1.55, c.z + fz * 8.0);
+    const shakeMag = this.cameraShake * 0.45;
+    const sx = shakeMag > 0 ? (Math.random() - 0.5) * shakeMag : 0;
+    const sy = shakeMag > 0 ? (Math.random() - 0.5) * shakeMag : 0;
+    this.camera.lookAt(c.x + fx * 8.0 + sx, c.y + 1.55 + sy, c.z + fz * 8.0);
 
     // Keep 360° painted California cumulus sky dome centered on camera!
     if (this.skyDome) {
@@ -2113,12 +2460,13 @@ export class CrazyTaxiGame {
   }
 
   _updateTitleCamera(dt) {
-    const a = this.frameCount * 0.004;
-    const r = 11.2;
+    // Showcase angle behind & slightly orbiting the gleaming yellow cab looking down the sunny SF avenue!
+    const a = Math.sin(this.frameCount * 0.006) * 0.55;
+    const r = 9.4;
     const tx = this.cab.x + Math.sin(a) * r;
     const tz = this.cab.z + Math.cos(a) * r;
-    this.camera.position.set(tx, this.cab.y + 4.1, tz);
-    this.camera.lookAt(this.cab.x, this.cab.y + 1.4, this.cab.z);
+    this.camera.position.set(tx, this.cab.y + 3.25, tz);
+    this.camera.lookAt(this.cab.x, this.cab.y + 1.5, this.cab.z - 6.0);
     if (this.skyDome) {
       this.skyDome.position.set(this.camera.position.x, -45, this.camera.position.z);
     }
@@ -2183,6 +2531,33 @@ export class CrazyTaxiGame {
     this.calloutTimer = duration || 1.4;
   }
 
+  _showVoiceCaption(speaker, text, role, duration) {
+    const banner = document.getElementById('voice-banner');
+    const spkEl = document.getElementById('voice-speaker');
+    const txtEl = document.getElementById('voice-text');
+    if (!banner || !spkEl || !txtEl) return;
+    spkEl.textContent = speaker || 'ANNOUNCER';
+    txtEl.textContent = String(text || '').toUpperCase();
+    banner.classList.remove('role-announcer', 'role-driver', 'role-customer', 'hidden');
+    banner.classList.add(`role-${role || 'announcer'}`);
+    // Retrigger entrance pop animation cleanly
+    banner.style.animation = 'none';
+    void banner.offsetWidth;
+    banner.style.animation = '';
+    this.voiceCaptionTimer = duration || 2.4;
+  }
+
+  _showTimeBonusPop(seconds) {
+    const el = document.getElementById('time-bonus-pop');
+    if (!el || !seconds) return;
+    el.textContent = `+${seconds} SEC!`;
+    el.classList.remove('hidden');
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+    this.timeBonusTimer = 0.95;
+  }
+
   _updateDrumDigits(container, amount, intDigits) {
     if (!container) return;
     const cells = container.querySelectorAll('.drum-cell');
@@ -2215,10 +2590,19 @@ export class CrazyTaxiGame {
     const fareTimerEl = document.getElementById('hud-fare-timer');
     const gearD = document.getElementById('hud-gear-d');
     const gearR = document.getElementById('hud-gear-r');
+    const comboEl = document.getElementById('combo-badge');
 
     if (clockEl) {
       clockEl.textContent = Math.ceil(this.clock).toString().padStart(2, '0');
       clockEl.classList.toggle('urgent', this.clock <= 10 && this.mode === 'PLAYING');
+    }
+
+    if (comboEl) {
+      const showCombo = this.mode === 'PLAYING' && this.comboCount >= 2 && this.comboTimer > 0;
+      comboEl.classList.toggle('hidden', !showCombo);
+      if (showCombo) {
+        comboEl.textContent = `CRAZY COMBO ${this.comboCount}X!`;
+      }
     }
 
     // Mechanical rolling-drum TOTAL EARNED taximeter
@@ -2343,6 +2727,8 @@ export class CrazyTaxiGame {
         this._togglePause();
       } else if (e.code === 'KeyM') {
         this._toggleMute();
+      } else if (e.code === 'KeyV') {
+        this._toggleVoice();
       } else if (e.code === 'KeyB') {
         this._toggleMusic();
       }
@@ -2366,6 +2752,7 @@ export class CrazyTaxiGame {
     const btnResume = document.getElementById('btn-resume');
     const btnRestart = document.getElementById('btn-restart');
     const btnSound = document.getElementById('btn-sound');
+    const btnVoice = document.getElementById('btn-voice');
     const btnMusic = document.getElementById('btn-music');
     const btnTouch = document.getElementById('btn-touch');
     const touchDeck = document.getElementById('touch-deck');
@@ -2376,13 +2763,14 @@ export class CrazyTaxiGame {
     if (btnResume) btnResume.addEventListener('click', () => this._togglePause());
     if (btnRestart) btnRestart.addEventListener('click', () => { this.startGame(); btnRestart.blur(); });
     if (btnSound) btnSound.addEventListener('click', () => { this._toggleMute(); btnSound.blur(); });
+    if (btnVoice) btnVoice.addEventListener('click', () => { this._toggleVoice(); btnVoice.blur(); });
     if (btnMusic) btnMusic.addEventListener('click', () => { this._toggleMusic(); btnMusic.blur(); });
 
     document.querySelectorAll('.driver-card').forEach((card, idx) => {
       card.addEventListener('click', () => {
         this.audio.unlock();
         this.audio.playBonusTick(idx + 1);
-        this.selectDriver(idx);
+        this.selectDriver(idx, true);
       });
     });
 
@@ -2431,6 +2819,16 @@ export class CrazyTaxiGame {
     if (btn) {
       btn.textContent = this.audio.muted ? 'SFX: OFF' : 'SFX';
       btn.classList.toggle('active', !this.audio.muted);
+    }
+  }
+
+  _toggleVoice() {
+    this.audio.unlock();
+    this.audio.setVoiceEnabled(!this.audio.voiceEnabled);
+    const btn = document.getElementById('btn-voice');
+    if (btn) {
+      btn.textContent = this.audio.voiceEnabled ? 'VOX' : 'VOX: OFF';
+      btn.classList.toggle('active', this.audio.voiceEnabled);
     }
   }
 
