@@ -4,20 +4,25 @@
 'use strict';
 
 const CACHE_PREFIX = 'crazy-taxi-3js-';
-const CACHE_NAME = `${CACHE_PREFIX}v4`;
+const CACHE_NAME = `${CACHE_PREFIX}v5`;
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './style.css?v=4',
+  './style.css?v=5',
   './city.js',
   './audio.js',
-  './game.js?v=4',
+  './game.js?v=5',
   './vendor/three.module.min.js',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/icon-maskable.png'
+  './icons/icon-maskable.png',
+  './voices/ann_go.mp3?v=5',
+  './voices/ann_start.mp3?v=5',
+  './voices/ann_dash.mp3?v=5',
+  './voices/ann_speedy.mp3?v=5',
+  './voices/ann_timeover.mp3?v=5'
 ];
 
 self.addEventListener('install', (event) => {

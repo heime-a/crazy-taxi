@@ -1,56 +1,109 @@
 /**
- * Procedural Sega Arcade Audio & Voice Engine for CRAZY TAXI (Web Audio + Web Speech API)
+ * Procedural Sega Arcade Audio & Pre-Rendered Arcade Voice Engine for CRAZY TAXI
  *
  * - Dynamic V8 Taxi Engine Synth (tracks speed, gear, airborne rev, and Crazy Dash!)
  * - Dynamic Tire Drift Screech + Dual-tone Yellow Cab Horn + Cash Register Cha-Ching
  * - 188 BPM Skate-Punk Arcade Music Loop (power chords, lead guitar riff, bass, kick/snare/hi-hat)
- * - Authentic 1999 Crazy Taxi Arcade Voice Engine:
- *   - Hyped Sega Arcade Announcer ("Hey hey hey!", "Ready, GO!", "Crazy Dash!", "Speedy!", "Time's up!")
- *   - Distinct voice profiles & quips for AXEL, B.D. JOE, GENA, and GUS
- *   - Dynamic Passenger voices naming exact landmarks & reacting to stunts, crashes & drop-offs
+ * - Authentic 1999 Sega NAOMI Arcade Voice Clip Engine (Web Audio AudioBufferSourceNode):
+ *   - 55 custom arcade-processed MP3 voice clips in ./voices/ (zero robotic browser TTS!)
+ *   - Hyped Sega Arcade Announcer with slapback echo & broadcast punch
+ *   - Distinct character voices for AXEL, B.D. JOE, GENA, and GUS
+ *   - Dedicated customer voice clips for all 10 landmarks, stunts, crashes & drop-offs
  *   - Priority queue + cooldown anti-spam + automatic BGM ducking + synced HUD captions
  */
 
-export const VOICE_PROFILES = {
-  announcer:  { label: 'ANNOUNCER', role: 'announcer', pitch: 0.78, rate: 1.15, volume: 1.0,  gender: 'male'   },
-  axel:       { label: 'AXEL',      role: 'driver',    pitch: 1.04, rate: 1.18, volume: 0.96, gender: 'male'   },
-  bdjoe:      { label: 'B.D. JOE',  role: 'driver',    pitch: 0.88, rate: 1.14, volume: 0.96, gender: 'male'   },
-  gena:       { label: 'GENA',      role: 'driver',    pitch: 1.24, rate: 1.20, volume: 0.96, gender: 'female' },
-  gus:        { label: 'GUS',       role: 'driver',    pitch: 0.68, rate: 1.04, volume: 0.98, gender: 'male'   },
-  customer_m: { label: 'CUSTOMER',  role: 'customer',  pitch: 0.96, rate: 1.18, volume: 0.95, gender: 'male'   },
-  customer_f: { label: 'CUSTOMER',  role: 'customer',  pitch: 1.28, rate: 1.20, volume: 0.95, gender: 'female' }
+export const VOICE_CLIPS = {
+  // Announcer
+  ann_start:    { file: 'voices/ann_start.mp3',    speaker: 'ANNOUNCER', role: 'announcer', text: "Hey hey hey! Come on over, have some fun with Crazy Taxi! Ready? GO!" },
+  ann_go:       { file: 'voices/ann_go.mp3',       speaker: 'ANNOUNCER', role: 'announcer', text: "Hey hey hey! It's time to make some crazy money! Are ya ready? Here we go!" },
+  ann_dash:     { file: 'voices/ann_dash.mp3',     speaker: 'ANNOUNCER', role: 'announcer', text: "Crazy Dash!" },
+  ann_drift:    { file: 'voices/ann_drift.mp3',    speaker: 'ANNOUNCER', role: 'announcer', text: "Crazy Drift!" },
+  ann_through:  { file: 'voices/ann_through.mp3',  speaker: 'ANNOUNCER', role: 'announcer', text: "Crazy Through!" },
+  ann_jump:     { file: 'voices/ann_jump.mp3',     speaker: 'ANNOUNCER', role: 'announcer', text: "Crazy Jump!" },
+  ann_combo:    { file: 'voices/ann_combo.mp3',    speaker: 'ANNOUNCER', role: 'announcer', text: "Crazy Combo!" },
+  ann_awesome:  { file: 'voices/ann_awesome.mp3',  speaker: 'ANNOUNCER', role: 'announcer', text: "Awesome!" },
+  ann_speedy:   { file: 'voices/ann_speedy.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Speedy! Plus five seconds!" },
+  ann_normal:   { file: 'voices/ann_normal.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Normal! Plus three seconds!" },
+  ann_slow:     { file: 'voices/ann_slow.mp3',     speaker: 'ANNOUNCER', role: 'announcer', text: "Slow! Plus two seconds!" },
+  ann_hurry:    { file: 'voices/ann_hurry.mp3',    speaker: 'ANNOUNCER', role: 'announcer', text: "Hurry up! Ten seconds left!" },
+  ann_5:        { file: 'voices/ann_5.mp3',        speaker: 'ANNOUNCER', role: 'announcer', text: "Five!" },
+  ann_4:        { file: 'voices/ann_4.mp3',        speaker: 'ANNOUNCER', role: 'announcer', text: "Four!" },
+  ann_3:        { file: 'voices/ann_3.mp3',        speaker: 'ANNOUNCER', role: 'announcer', text: "Three!" },
+  ann_2:        { file: 'voices/ann_2.mp3',        speaker: 'ANNOUNCER', role: 'announcer', text: "Two!" },
+  ann_1:        { file: 'voices/ann_1.mp3',        speaker: 'ANNOUNCER', role: 'announcer', text: "One!" },
+  ann_timeover: { file: 'voices/ann_timeover.mp3', speaker: 'ANNOUNCER', role: 'announcer', text: "Time's up! Game over!" },
+  ann_rank_s:   { file: 'voices/ann_rank_s.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Class S! You're a Crazy Legend!" },
+  ann_rank_a:   { file: 'voices/ann_rank_a.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Class A! Master Cabbie!" },
+  ann_rank_b:   { file: 'voices/ann_rank_b.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Class B! Nice driving!" },
+  ann_rank_low: { file: 'voices/ann_rank_low.mp3', speaker: 'ANNOUNCER', role: 'announcer', text: "Better luck next time! Keep practicing!" },
+
+  // Axel
+  drv_axel_select: { file: 'voices/drv_axel_select.mp3', speaker: 'AXEL', role: 'driver', text: "Axel! All right, let's make some crazy money!" },
+  drv_axel_go:     { file: 'voices/drv_axel_go.mp3',     speaker: 'AXEL', role: 'driver', text: "All right! Hold on tight, let's burn some rubber!" },
+  drv_axel_stunt:  { file: 'voices/drv_axel_stunt.mp3',  speaker: 'AXEL', role: 'driver', text: "Woohoo! Yeah baby, full throttle!" },
+  drv_axel_crash:  { file: 'voices/drv_axel_crash.mp3',  speaker: 'AXEL', role: 'driver', text: "Aw man! Watch where you're going!" },
+
+  // B.D. Joe
+  drv_bdjoe_select: { file: 'voices/drv_bdjoe_select.mp3', speaker: 'B.D. JOE', role: 'driver', text: "B.D. Joe! Hey hey, let's get crazy!" },
+  drv_bdjoe_go:     { file: 'voices/drv_bdjoe_go.mp3',     speaker: 'B.D. JOE', role: 'driver', text: "You got it baby! Hang on, let's groove!" },
+  drv_bdjoe_stunt:  { file: 'voices/drv_bdjoe_stunt.mp3',  speaker: 'B.D. JOE', role: 'driver', text: "Oh yeah! Smooth as silk!" },
+  drv_bdjoe_crash:  { file: 'voices/drv_bdjoe_crash.mp3',  speaker: 'B.D. JOE', role: 'driver', text: "Hey! Watch the paint, man!" },
+
+  // Gena
+  drv_gena_select: { file: 'voices/drv_gena_select.mp3', speaker: 'GENA', role: 'driver', text: "Gena! Buckle up, we're flying!" },
+  drv_gena_go:     { file: 'voices/drv_gena_go.mp3',     speaker: 'GENA', role: 'driver', text: "No problem! Fastest cab in town, let's roll!" },
+  drv_gena_stunt:  { file: 'voices/drv_gena_stunt.mp3',  speaker: 'GENA', role: 'driver', text: "Ha! Nailed it! Too fast for ya!" },
+  drv_gena_crash:  { file: 'voices/drv_gena_crash.mp3',  speaker: 'GENA', role: 'driver', text: "Hey! Outta my lane!" },
+
+  // Gus
+  drv_gus_select: { file: 'voices/drv_gus_select.mp3', speaker: 'GUS', role: 'driver', text: "Gus! Sit down and hang onto your hat!" },
+  drv_gus_go:     { file: 'voices/drv_gus_go.mp3',     speaker: 'GUS', role: 'driver', text: "Alright, sit tight! Step on it, old school!" },
+  drv_gus_stunt:  { file: 'voices/drv_gus_stunt.mp3',  speaker: 'GUS', role: 'driver', text: "Now that's driving! Eat my dust!" },
+  drv_gus_crash:  { file: 'voices/drv_gus_crash.mp3',  speaker: 'GUS', role: 'driver', text: "Get outta my way! Learn to drive!" },
+
+  // Customers (all 10 landmarks)
+  cust_dest_pizza:   { file: 'voices/cust_dest_pizza.mp3',   speaker: 'CUSTOMER', role: 'customer', text: "Hey taxi! Take me to the Pizza Parlor, step on it!" },
+  cust_dest_burger:  { file: 'voices/cust_dest_burger.mp3',  speaker: 'CUSTOMER', role: 'customer', text: "Quick! Get me to the Burger Joint!" },
+  cust_dest_mall:    { file: 'voices/cust_dest_mall.mp3',    speaker: 'CUSTOMER', role: 'customer', text: "Take me to Downtown Mall! Hurry!" },
+  cust_dest_stadium: { file: 'voices/cust_dest_stadium.mp3', speaker: 'CUSTOMER', role: 'customer', text: "I'm late for the game! Baseball Park, go go go!" },
+  cust_dest_church:  { file: 'voices/cust_dest_church.mp3',  speaker: 'CUSTOMER', role: 'customer', text: "Hilltop Church! Step on it driver!" },
+  cust_dest_cable:   { file: 'voices/cust_dest_cable.mp3',   speaker: 'CUSTOMER', role: 'customer', text: "Cable Car Depot! Make it snappy!" },
+  cust_dest_station: { file: 'voices/cust_dest_station.mp3', speaker: 'CUSTOMER', role: 'customer', text: "Train Station! Don't let me miss my train!" },
+  cust_dest_pier:    { file: 'voices/cust_dest_pier.mp3',    speaker: 'CUSTOMER', role: 'customer', text: "Take me to Seaside Pier! Let's go!" },
+  cust_dest_beach:   { file: 'voices/cust_dest_beach.mp3',   speaker: 'CUSTOMER', role: 'customer', text: "West Side Beach! Hit the gas!" },
+  cust_dest_tower:   { file: 'voices/cust_dest_tower.mp3',   speaker: 'CUSTOMER', role: 'customer', text: "Skyline Tower! As fast as you can!" },
+
+  // Customer reactions & drop-offs
+  cust_wild_1:      { file: 'voices/cust_wild_1.mp3',      speaker: 'CUSTOMER', role: 'customer', text: "Whoa! Slow down, you're crazy!" },
+  cust_wild_2:      { file: 'voices/cust_wild_2.mp3',      speaker: 'CUSTOMER', role: 'customer', text: "Yeah! Faster! Go faster!" },
+  cust_crash:       { file: 'voices/cust_crash.mp3',       speaker: 'CUSTOMER', role: 'customer', text: "Ouch! Hey, watch the traffic!" },
+  cust_thanks_fast: { file: 'voices/cust_thanks_fast.mp3', speaker: 'CUSTOMER', role: 'customer', text: "Awesome ride! Keep the change!" },
+  cust_thanks_ok:   { file: 'voices/cust_thanks_ok.mp3',   speaker: 'CUSTOMER', role: 'customer', text: "Thanks driver! Right on time!" },
+  cust_thanks_slow: { file: 'voices/cust_thanks_slow.mp3', speaker: 'CUSTOMER', role: 'customer', text: "Whew! Finally made it!" },
+  cust_bail:        { file: 'voices/cust_bail.mp3',        speaker: 'CUSTOMER', role: 'customer', text: "Too slow! I'm walking!" }
 };
 
-export const DRIVER_QUIPS = {
-  axel: {
-    select: 'Axel! All right, let\'s make some crazy money!',
-    pickup: ['All right, hold on tight!', 'No problem, let\'s roll!', 'Yeah! Let\'s burn some rubber!'],
-    stunt:  ['Woohoo! Yeah!', 'Check this out!', 'Full throttle baby!'],
-    crash:  ['Aw man, watch it!', 'Hey! Outta the road!']
-  },
-  bdjoe: {
-    select: 'B.D. Joe! Hey hey, let\'s get crazy!',
-    pickup: ['You got it, baby! Hang on!', 'Oh yeah, we\'re flying now!', 'Right away, let\'s groove!'],
-    stunt:  ['Smooth as silk!', 'Oh yeah! That\'s crazy!', 'Feel the rhythm!'],
-    crash:  ['Watch the paint, man!', 'Whoa, easy there!']
-  },
-  gena: {
-    select: 'Gena! Buckle up, we\'re flying!',
-    pickup: ['No sweat! Hang on!', 'Fastest cab in town, let\'s go!', 'You picked the right driver!'],
-    stunt:  ['Ha! Nailed it!', 'Too fast for ya!', 'Yeah, that\'s how it\'s done!'],
-    crash:  ['Hey, watch where you\'re going!', 'Outta my lane!']
-  },
-  gus: {
-    select: 'Gus! Sit down and hang onto your hat!',
-    pickup: ['Alright, sit tight!', 'You\'re in good hands, let\'s move!', 'Step on it, old school!'],
-    stunt:  ['Now that\'s driving!', 'Still got it!', 'Eat my dust!'],
-    crash:  ['Get outta my way!', 'Hey! Learn to drive!']
-  }
+const LANDMARK_NAME_TO_CLIP = {
+  'PIZZA PARLOR':    'cust_dest_pizza',
+  'BURGER JOINT':    'cust_dest_burger',
+  'DOWNTOWN MALL':   'cust_dest_mall',
+  'BASEBALL PARK':   'cust_dest_stadium',
+  'HILLTOP CHURCH':  'cust_dest_church',
+  'CABLE CAR DEPOT': 'cust_dest_cable',
+  'TRAIN STATION':   'cust_dest_station',
+  'SEASIDE PIER':    'cust_dest_pier',
+  'WEST SIDE BEACH': 'cust_dest_beach',
+  'SKYLINE TOWER':   'cust_dest_tower'
 };
 
-function pickRandom(arr) {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
+const PRELOAD_CLIPS = [
+  'ann_go', 'ann_start', 'ann_dash', 'ann_drift', 'ann_through', 'ann_jump', 'ann_combo',
+  'ann_speedy', 'ann_normal', 'ann_slow', 'ann_hurry', 'ann_timeover',
+  'ann_5', 'ann_4', 'ann_3', 'ann_2', 'ann_1',
+  'drv_axel_select', 'drv_bdjoe_select', 'drv_gena_select', 'drv_gus_select',
+  'drv_axel_go', 'drv_bdjoe_go', 'drv_gena_go', 'drv_gus_go',
+  'drv_axel_stunt', 'drv_bdjoe_stunt', 'drv_gena_stunt', 'drv_gus_stunt'
+];
 
 export class CrazyAudio {
   constructor() {
@@ -58,6 +111,7 @@ export class CrazyAudio {
     this.masterGain = null;
     this.musicGain = null;
     this.sfxGain = null;
+    this.voiceGain = null;
     this.muted = false;
     this.musicEnabled = true;
     this.voiceEnabled = true;
@@ -77,52 +131,18 @@ export class CrazyAudio {
     this.musicStep = 0;
     this.musicTimer = null;
 
-    // Arcade Voice Engine state
+    // Pre-rendered Arcade Voice Clip Engine state
     this.onVoiceCaption = null;
-    this._voices = [];
+    this._voiceBuffers = new Map();
+    this._voiceLoading = new Map();
+    this._activeVoiceSrc = null;
+    this._playToken = 0;
     this._currentPriority = 0;
     this._speakingUntil = 0;
     this._cooldowns = new Map();
     this._duckTimer = null;
     this._followUpTimer = null;
-    this._customerCounter = 0;
-
-    this._initSpeechVoices();
-  }
-
-  _initSpeechVoices() {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const load = () => {
-      try {
-        const list = window.speechSynthesis.getVoices();
-        if (list && list.length > 0) this._voices = list;
-      } catch (_) {
-        // ignore speech synthesis restrictions
-      }
-    };
-    load();
-    try {
-      window.speechSynthesis.addEventListener('voiceschanged', load);
-    } catch (_) {
-      window.speechSynthesis.onvoiceschanged = load;
-    }
-  }
-
-  _pickSpeechVoice(gender) {
-    if (!this._voices || this._voices.length === 0) return null;
-    const en = this._voices.filter((v) => /^en/i.test(v.lang || ''));
-    const pool = en.length > 0 ? en : this._voices;
-    const femaleRe = /(female|samantha|victoria|karen|zira|tessa|moira|aria|jenny|google us english|susan|fiona|kate|ava)/i;
-    const maleRe = /(male|alex|daniel|fred|david|mark|guy|tom|aaron|oliver|george|arthur|ralph)/i;
-
-    if (gender === 'female') {
-      const match = pool.find((v) => femaleRe.test(v.name || ''));
-      if (match) return match;
-    } else if (gender === 'male') {
-      const match = pool.find((v) => maleRe.test(v.name || ''));
-      if (match) return match;
-    }
-    return pool[0] || null;
+    this._preloaded = false;
   }
 
   unlock() {
@@ -133,20 +153,24 @@ export class CrazyAudio {
       this.ctx = new AudioCtx();
 
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.muted ? 0 : 0.72;
+      this.masterGain.gain.value = this.muted ? 0 : 0.78;
 
       const comp = this.ctx.createDynamicsCompressor();
       comp.threshold.value = -10;
       comp.ratio.value = 5;
 
       this.sfxGain = this.ctx.createGain();
-      this.sfxGain.gain.value = 0.85;
+      this.sfxGain.gain.value = 0.80;
 
       this.musicGain = this.ctx.createGain();
-      this.musicGain.gain.value = this.musicEnabled ? 0.32 : 0;
+      this.musicGain.gain.value = this.musicEnabled ? 0.30 : 0;
+
+      this.voiceGain = this.ctx.createGain();
+      this.voiceGain.gain.value = this.voiceEnabled ? 1.12 : 0;
 
       this.sfxGain.connect(this.masterGain);
       this.musicGain.connect(this.masterGain);
+      this.voiceGain.connect(this.masterGain);
       this.masterGain.connect(comp);
       comp.connect(this.ctx.destination);
 
@@ -158,13 +182,48 @@ export class CrazyAudio {
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
-    this._initSpeechVoices();
+
+    if (!this._preloaded) {
+      this._preloaded = true;
+      this._preloadCoreVoices();
+    }
+  }
+
+  _preloadCoreVoices() {
+    if (typeof fetch !== 'function') return;
+    for (const clipId of PRELOAD_CLIPS) {
+      this._loadClipBuffer(clipId).catch(() => {});
+    }
+  }
+
+  async _loadClipBuffer(clipId) {
+    if (!this.ctx || !VOICE_CLIPS[clipId]) return null;
+    if (this._voiceBuffers.has(clipId)) return this._voiceBuffers.get(clipId);
+    if (this._voiceLoading.has(clipId)) return this._voiceLoading.get(clipId);
+    if (typeof fetch !== 'function') return null;
+
+    const url = `./${VOICE_CLIPS[clipId].file}?v=5`;
+    const p = fetch(url)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((arr) => (arr && this.ctx ? this.ctx.decodeAudioData(arr) : null))
+      .then((buf) => {
+        if (buf) this._voiceBuffers.set(clipId, buf);
+        this._voiceLoading.delete(clipId);
+        return buf;
+      })
+      .catch(() => {
+        this._voiceLoading.delete(clipId);
+        return null;
+      });
+
+    this._voiceLoading.set(clipId, p);
+    return p;
   }
 
   setMuted(mute) {
     this.muted = !!mute;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.72, this.ctx.currentTime, 0.02);
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.78, this.ctx.currentTime, 0.02);
     }
     if (this.muted) {
       this.setDriveState(0, 0, false, false);
@@ -175,37 +234,43 @@ export class CrazyAudio {
   setMusicEnabled(enabled) {
     this.musicEnabled = !!enabled;
     if (this.musicGain && this.ctx) {
-      this.musicGain.gain.setTargetAtTime(this.musicEnabled ? 0.32 : 0.0001, this.ctx.currentTime, 0.05);
+      this.musicGain.gain.setTargetAtTime(this.musicEnabled ? 0.30 : 0.0001, this.ctx.currentTime, 0.05);
     }
   }
 
   setVoiceEnabled(enabled) {
     this.voiceEnabled = !!enabled;
+    if (this.voiceGain && this.ctx) {
+      this.voiceGain.gain.setTargetAtTime(this.voiceEnabled ? 1.12 : 0.0001, this.ctx.currentTime, 0.03);
+    }
     if (!this.voiceEnabled) {
       this.cancelSpeech();
     }
   }
 
   cancelSpeech() {
+    this._playToken++;
     if (this._followUpTimer) {
       clearTimeout(this._followUpTimer);
       this._followUpTimer = null;
     }
+    if (this._activeVoiceSrc) {
+      try {
+        this._activeVoiceSrc.onended = null;
+        this._activeVoiceSrc.stop();
+      } catch (_) {
+        // already stopped
+      }
+      this._activeVoiceSrc = null;
+    }
     this._currentPriority = 0;
     this._speakingUntil = 0;
     this._restoreMusicDuck();
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch (_) {
-        // ignore
-      }
-    }
   }
 
   _duckMusic(durationMs) {
     if (!this.musicGain || !this.ctx || !this.musicEnabled) return;
-    this.musicGain.gain.setTargetAtTime(0.14, this.ctx.currentTime, 0.03);
+    this.musicGain.gain.setTargetAtTime(0.13, this.ctx.currentTime, 0.03);
     if (this._duckTimer) clearTimeout(this._duckTimer);
     this._duckTimer = setTimeout(() => this._restoreMusicDuck(), Math.max(400, durationMs));
   }
@@ -216,19 +281,19 @@ export class CrazyAudio {
       this._duckTimer = null;
     }
     if (this.musicGain && this.ctx && this.musicEnabled) {
-      this.musicGain.gain.setTargetAtTime(0.32, this.ctx.currentTime, 0.12);
+      this.musicGain.gain.setTargetAtTime(0.30, this.ctx.currentTime, 0.12);
     }
   }
 
   /**
-   * Core Crazy Taxi voice dispatcher:
-   * - Respects priority & per-category cooldowns
-   * - Ducks BGM during speech
-   * - Emits caption callback for the HUD voice banner
-   * - Uses Web Speech API when available + punchy arcade vocal sting fallback
+   * Play a pre-rendered 1999 arcade voice clip through Web Audio API.
+   * Respects priority, per-category cooldowns, automatic BGM ducking,
+   * chained follow-up clips, and HUD voice captions.
    */
-  speak(text, profileKey = 'announcer', opts = {}) {
-    if (!text) return false;
+  playClip(clipId, opts = {}) {
+    const meta = VOICE_CLIPS[clipId];
+    if (!meta) return false;
+
     const priority = opts.priority ?? 1;
     const cooldownKey = opts.cooldownKey || null;
     const cooldownMs = opts.cooldownMs || 0;
@@ -239,199 +304,183 @@ export class CrazyAudio {
       if (nowMs - prev < cooldownMs) return false;
     }
 
-    // Do not interrupt a higher-priority line with lower-priority chatter
     if (nowMs < this._speakingUntil && priority < this._currentPriority) {
       return false;
     }
 
     if (cooldownKey) this._cooldowns.set(cooldownKey, nowMs);
 
-    const profile = VOICE_PROFILES[profileKey] || VOICE_PROFILES.announcer;
-    const estDurationMs = Math.min(3400, Math.max(950, text.length * 52));
+    // Interrupt any currently playing clip when taking over
+    if (this._followUpTimer) {
+      clearTimeout(this._followUpTimer);
+      this._followUpTimer = null;
+    }
+    if (this._activeVoiceSrc) {
+      try {
+        this._activeVoiceSrc.onended = null;
+        this._activeVoiceSrc.stop();
+      } catch (_) {
+        // ignore
+      }
+      this._activeVoiceSrc = null;
+    }
+
+    const token = ++this._playToken;
+    const estMs = Math.min(3600, Math.max(950, meta.text.length * 52));
     this._currentPriority = priority;
-    this._speakingUntil = nowMs + estDurationMs;
+    this._speakingUntil = nowMs + estMs;
 
     if (typeof this.onVoiceCaption === 'function') {
-      this.onVoiceCaption(profile.label, text, profile.role, estDurationMs + 450);
+      this.onVoiceCaption(meta.speaker, meta.text, meta.role, estMs + 450);
     }
 
-    if (this.muted || !this.voiceEnabled) return true;
-
-    // Subtle arcade radio-pop sting on announcer / driver lines
-    if (opts.sting !== false) {
-      this._playVoiceSting(profile.role);
+    if (this.muted || !this.voiceEnabled || !this.ctx || !this.voiceGain) {
+      return true;
     }
 
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
-      try {
-        if (priority >= 2 || nowMs < this._speakingUntil) {
-          window.speechSynthesis.cancel();
-        }
-        const utt = new SpeechSynthesisUtterance(text);
-        const chosen = this._pickSpeechVoice(profile.gender);
-        if (chosen) utt.voice = chosen;
-        utt.lang = (chosen && chosen.lang) || 'en-US';
-        utt.pitch = Math.max(0.5, Math.min(2.0, profile.pitch + (opts.pitchJitter || 0)));
-        utt.rate = Math.max(0.7, Math.min(1.6, profile.rate));
-        utt.volume = profile.volume;
-
-        this._duckMusic(estDurationMs + 250);
-        utt.onend = () => {
-          this._currentPriority = 0;
-          this._speakingUntil = 0;
-          this._restoreMusicDuck();
-        };
-        utt.onerror = () => {
-          this._currentPriority = 0;
-          this._speakingUntil = 0;
-          this._restoreMusicDuck();
-        };
-        window.speechSynthesis.speak(utt);
-      } catch (_) {
-        // Fallback: Web Audio sting already played + HUD caption shown
+    const startBuffer = (buf) => {
+      if (!buf || token !== this._playToken || this.muted || !this.voiceEnabled || !this.ctx) return;
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
       }
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(this.voiceGain);
+
+      const durMs = Math.round(buf.duration * 1000);
+      this._speakingUntil = Date.now() + durMs;
+      this._duckMusic(durMs + 180);
+
+      if (typeof this.onVoiceCaption === 'function') {
+        this.onVoiceCaption(meta.speaker, meta.text, meta.role, durMs + 550);
+      }
+
+      src.onended = () => {
+        if (this._activeVoiceSrc === src) this._activeVoiceSrc = null;
+        if (token !== this._playToken) return;
+        this._currentPriority = 0;
+        this._speakingUntil = 0;
+        this._restoreMusicDuck();
+
+        if (opts.followUpClip && VOICE_CLIPS[opts.followUpClip]) {
+          this._followUpTimer = setTimeout(() => {
+            if (token !== this._playToken) return;
+            this.playClip(opts.followUpClip, { priority: Math.max(1, priority - 1) });
+          }, opts.followUpDelayMs ?? 140);
+        }
+      };
+
+      this._activeVoiceSrc = src;
+      src.start(0);
+    };
+
+    const cached = this._voiceBuffers.get(clipId);
+    if (cached) {
+      startBuffer(cached);
+    } else {
+      this._loadClipBuffer(clipId).then((buf) => startBuffer(buf));
     }
     return true;
   }
 
-  _playVoiceSting(role) {
-    if (this.muted || !this.initialized || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = role === 'announcer' ? 'sawtooth' : 'triangle';
-    const f0 = role === 'announcer' ? 220 : (role === 'customer' ? 540 : 340);
-    osc.frequency.setValueAtTime(f0, now);
-    osc.frequency.exponentialRampToValueAtTime(f0 * 1.45, now + 0.055);
-    gain.gain.setValueAtTime(0.06, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
-    osc.connect(gain);
-    gain.connect(this.sfxGain);
-    osc.start(now);
-    osc.stop(now + 0.07);
-  }
-
   // ---------------------------------------------------------------------------
-  // Iconic Crazy Taxi Voice Events
+  // Iconic Crazy Taxi Arcade Voice Events
   // ---------------------------------------------------------------------------
   speakDriverSelect(driver) {
-    if (!driver) return;
-    const q = DRIVER_QUIPS[driver.id] || DRIVER_QUIPS.axel;
-    this.speak(q.select, driver.id, { priority: 2, cooldownKey: 'select', cooldownMs: 250 });
+    if (!driver) return false;
+    const id = driver.id || 'axel';
+    return this.playClip(`drv_${id}_select`, { priority: 2, cooldownKey: 'select', cooldownMs: 200 });
   }
 
   speakStartGo(driver) {
-    if (this._followUpTimer) clearTimeout(this._followUpTimer);
-    this.speak('Hey hey hey! Make some crazy money! Ready? GO!', 'announcer', { priority: 3 });
-    if (driver) {
-      const q = DRIVER_QUIPS[driver.id] || DRIVER_QUIPS.axel;
-      this._followUpTimer = setTimeout(() => {
-        this.speak(pickRandom(q.pickup), driver.id, { priority: 1, cooldownKey: 'startAck', cooldownMs: 1000 });
-      }, 2200);
-    }
+    const startClip = Math.random() < 0.5 ? 'ann_go' : 'ann_start';
+    const followUp = driver ? `drv_${driver.id || 'axel'}_go` : null;
+    return this.playClip(startClip, { priority: 3, followUpClip: followUp, followUpDelayMs: 120 });
   }
 
-  speakPickup(driver, landmarkName) {
-    if (this._followUpTimer) clearTimeout(this._followUpTimer);
-    this._customerCounter++;
-    const custProfile = (this._customerCounter % 2 === 0) ? 'customer_f' : 'customer_m';
-    const pitchJitter = ((this._customerCounter % 3) - 1) * 0.08;
-    const templates = [
-      `Take me to ${landmarkName}!`,
-      `Hey taxi! ${landmarkName}, step on it!`,
-      `Hurry! Get me to ${landmarkName}!`,
-      `Quick! To ${landmarkName}, please!`
-    ];
-    this.speak(pickRandom(templates), custProfile, { priority: 2, pitchJitter });
-
-    if (driver) {
-      const q = DRIVER_QUIPS[driver.id] || DRIVER_QUIPS.axel;
-      this._followUpTimer = setTimeout(() => {
-        this.speak(pickRandom(q.pickup), driver.id, { priority: 1, cooldownKey: 'pickupAck', cooldownMs: 1200 });
-      }, 1450);
+  speakPickup(driver, landmarkNameOrObj) {
+    let clipId = 'cust_dest_mall';
+    if (landmarkNameOrObj && typeof landmarkNameOrObj === 'object' && landmarkNameOrObj.id) {
+      const candidate = `cust_dest_${landmarkNameOrObj.id}`;
+      if (VOICE_CLIPS[candidate]) clipId = candidate;
+    } else if (typeof landmarkNameOrObj === 'string') {
+      clipId = LANDMARK_NAME_TO_CLIP[landmarkNameOrObj.toUpperCase()] || 'cust_dest_mall';
     }
+    const followUp = driver ? `drv_${driver.id || 'axel'}_go` : null;
+    return this.playClip(clipId, { priority: 2, followUpClip: followUp, followUpDelayMs: 140 });
   }
 
   speakCrazyDash(driver) {
-    const useDriver = Math.random() < 0.45 && driver;
-    if (useDriver) {
-      const q = DRIVER_QUIPS[driver.id] || DRIVER_QUIPS.axel;
-      this.speak(pickRandom(q.stunt), driver.id, { priority: 1, cooldownKey: 'dash', cooldownMs: 2600 });
-    } else {
-      this.speak('Crazy Dash!', 'announcer', { priority: 1, cooldownKey: 'dash', cooldownMs: 2600 });
-    }
+    const id = driver ? driver.id : 'axel';
+    const clip = (Math.random() < 0.35 && VOICE_CLIPS[`drv_${id}_stunt`])
+      ? `drv_${id}_stunt`
+      : 'ann_dash';
+    return this.playClip(clip, { priority: 1, cooldownKey: 'dash', cooldownMs: 2400 });
   }
 
   speakStunt(moveLabel, comboCount, driver, hasPassenger) {
     if (comboCount >= 3) {
-      this.speak(`Crazy Combo! ${comboCount} times!`, 'announcer', { priority: 2, cooldownKey: 'stunt', cooldownMs: 2200 });
-      return;
+      return this.playClip(comboCount >= 5 ? 'ann_awesome' : 'ann_combo', {
+        priority: 2, cooldownKey: 'stunt', cooldownMs: 2100
+      });
     }
-    const clean = moveLabel.replace(/!/g, '');
-    if (hasPassenger && Math.random() < 0.38) {
-      const custProfile = (this._customerCounter % 2 === 0) ? 'customer_f' : 'customer_m';
-      const lines = ['Whoa! Slow down!', 'Yeah! Faster! Faster!', 'This cab is crazy!', 'Watch out!'];
-      this.speak(pickRandom(lines), custProfile, { priority: 1, cooldownKey: 'stunt', cooldownMs: 2800 });
-    } else if (driver && Math.random() < 0.35) {
-      const q = DRIVER_QUIPS[driver.id] || DRIVER_QUIPS.axel;
-      this.speak(pickRandom(q.stunt), driver.id, { priority: 1, cooldownKey: 'stunt', cooldownMs: 2800 });
-    } else {
-      this.speak(clean + '!', 'announcer', { priority: 1, cooldownKey: 'stunt', cooldownMs: 2400 });
+    const id = driver ? driver.id : 'axel';
+    if (hasPassenger && Math.random() < 0.36) {
+      return this.playClip(Math.random() < 0.5 ? 'cust_wild_1' : 'cust_wild_2', {
+        priority: 1, cooldownKey: 'stunt', cooldownMs: 2600
+      });
     }
+    if (driver && Math.random() < 0.30 && VOICE_CLIPS[`drv_${id}_stunt`]) {
+      return this.playClip(`drv_${id}_stunt`, {
+        priority: 1, cooldownKey: 'stunt', cooldownMs: 2600
+      });
+    }
+    const upper = String(moveLabel || '').toUpperCase();
+    const clip = upper.includes('DRIFT') ? 'ann_drift'
+      : upper.includes('JUMP') ? 'ann_jump'
+      : upper.includes('THROUGH') ? 'ann_through'
+      : 'ann_combo';
+    return this.playClip(clip, { priority: 1, cooldownKey: 'stunt', cooldownMs: 2200 });
   }
 
   speakCrash(driver, hasPassenger) {
     if (hasPassenger && Math.random() < 0.5) {
-      const custProfile = (this._customerCounter % 2 === 0) ? 'customer_f' : 'customer_m';
-      this.speak(pickRandom(['Hey, careful!', 'Ouch! Watch the traffic!', 'Whoa, my neck!']), custProfile, {
-        priority: 1, cooldownKey: 'crash', cooldownMs: 3600
-      });
-    } else if (driver) {
-      const q = DRIVER_QUIPS[driver.id] || DRIVER_QUIPS.axel;
-      this.speak(pickRandom(q.crash), driver.id, { priority: 1, cooldownKey: 'crash', cooldownMs: 3600 });
+      return this.playClip('cust_crash', { priority: 1, cooldownKey: 'crash', cooldownMs: 3400 });
     }
+    const id = driver ? driver.id : 'axel';
+    return this.playClip(`drv_${id}_crash`, { priority: 1, cooldownKey: 'crash', cooldownMs: 3400 });
   }
 
-  speakDropoff(ratingLabel, timeBonus, driver) {
-    if (this._followUpTimer) clearTimeout(this._followUpTimer);
+  speakDropoff(ratingLabel) {
     const isSpeedy = ratingLabel === 'SPEEDY!';
     const isNormal = ratingLabel === 'NORMAL';
-    const annLine = isSpeedy
-      ? `Speedy! Plus ${timeBonus} seconds!`
-      : isNormal
-        ? `Normal! Plus ${timeBonus} seconds!`
-        : `Slow! Plus ${timeBonus} seconds!`;
-    this.speak(annLine, 'announcer', { priority: 2 });
-
-    const custProfile = (this._customerCounter % 2 === 0) ? 'customer_f' : 'customer_m';
-    const thanks = isSpeedy
-      ? pickRandom(['Awesome ride! Keep the change!', 'Whoa, that was fast! Thanks!', 'Best cabbie ever!'])
-      : isNormal
-        ? pickRandom(['Thanks driver! Right on time!', 'Nice driving, see ya!'])
-        : pickRandom(['Whew, finally made it!', 'About time! Thanks anyway!']);
-
-    this._followUpTimer = setTimeout(() => {
-      this.speak(thanks, custProfile, { priority: 1, cooldownKey: 'thanks', cooldownMs: 800 });
-    }, 1350);
+    const annClip = isSpeedy ? 'ann_speedy' : (isNormal ? 'ann_normal' : 'ann_slow');
+    const thanksClip = isSpeedy ? 'cust_thanks_fast' : (isNormal ? 'cust_thanks_ok' : 'cust_thanks_slow');
+    return this.playClip(annClip, { priority: 2, followUpClip: thanksClip, followUpDelayMs: 120 });
   }
 
   speakCustomerBail() {
-    const custProfile = (this._customerCounter % 2 === 0) ? 'customer_f' : 'customer_m';
-    this.speak('Too slow! I\'m walking!', custProfile, { priority: 2 });
+    return this.playClip('cust_bail', { priority: 2 });
   }
 
   speakCountdown(sec) {
     if (sec === 10) {
-      this.speak('Hurry up! Ten seconds!', 'announcer', { priority: 2, cooldownKey: 'cd10', cooldownMs: 2500 });
-    } else if (sec <= 5 && sec >= 1) {
-      const words = { 5: 'Five!', 4: 'Four!', 3: 'Three!', 2: 'Two!', 1: 'One!' };
-      this.speak(words[sec], 'announcer', { priority: 3, sting: false });
+      return this.playClip('ann_hurry', { priority: 2, cooldownKey: 'cd10', cooldownMs: 2500 });
     }
+    if (sec <= 5 && sec >= 1) {
+      return this.playClip(`ann_${sec}`, { priority: 3 });
+    }
+    return false;
   }
 
-  speakTimeOver(rank, title) {
-    if (this._followUpTimer) clearTimeout(this._followUpTimer);
-    this.speak(`Time's up! Game over! ${rank}! ${title}!`, 'announcer', { priority: 3 });
+  speakTimeOver(rank) {
+    const r = String(rank || '').toUpperCase();
+    const rankClip = r.includes('S') ? 'ann_rank_s'
+      : r.includes('A') ? 'ann_rank_a'
+      : r.includes('B') ? 'ann_rank_b'
+      : 'ann_rank_low';
+    return this.playClip('ann_timeover', { priority: 3, followUpClip: rankClip, followUpDelayMs: 180 });
   }
 
   _createNoiseBuffer(seconds) {
@@ -511,7 +560,6 @@ export class CrazyAudio {
     }
 
     const s = Math.max(0, Math.min(1.4, speedNorm));
-    // Simulated 3-speed arcade transmission pitch wrap for authentic V8 shift feel!
     const gearCycle = (s * 2.2) % 1.0;
     const baseFreq = 46 + s * 48 + gearCycle * 36 + (isDash ? 32 : 0);
 
@@ -532,9 +580,8 @@ export class CrazyAudio {
     if (this.musicPlaying) return;
     this.musicPlaying = true;
     this.musicStep = 0;
-    const eighthMs = (60 / 188 / 2) * 1000; // ~159ms per 8th note
+    const eighthMs = (60 / 188 / 2) * 1000;
 
-    // Classic skate-punk 4-bar chord root progression (E5 -> G5 -> D5 -> A5 / C5 -> D5)
     const prog = [
       164.81, 164.81, 164.81, 164.81, 164.81, 164.81, 196.00, 196.00,
       196.00, 196.00, 196.00, 196.00, 146.83, 146.83, 146.83, 146.83,
@@ -542,7 +589,6 @@ export class CrazyAudio {
       164.81, 164.81, 196.00, 196.00, 220.00, 220.00, 196.00, 146.83
     ];
 
-    // High-energy California skate-punk octave lead riff (plays every other phrase!)
     const leadRiff = [
       659.25, 0, 783.99, 659.25, 587.33, 0, 783.99, 880.00,
       783.99, 0, 659.25, 587.33, 587.33, 659.25, 587.33, 493.88,
@@ -559,7 +605,6 @@ export class CrazyAudio {
       const phrase = Math.floor(this.musicStep / prog.length);
       const root = prog[step];
 
-      // 1. Palm-muted driving punk power chord (root + 5th)
       const g1 = this.ctx.createOscillator();
       const g2 = this.ctx.createOscillator();
       const gFilter = this.ctx.createBiquadFilter();
@@ -586,7 +631,6 @@ export class CrazyAudio {
       g1.stop(now + 0.14);
       g2.stop(now + 0.14);
 
-      // 1B. Bright punk octave lead guitar melody
       const leadNote = leadRiff[step];
       if (leadNote > 0 && (phrase % 2 === 0 || step >= 16)) {
         const lOsc = this.ctx.createOscillator();
@@ -607,7 +651,6 @@ export class CrazyAudio {
         lOsc.stop(now + 0.145);
       }
 
-      // 2. Driving octave bass
       const bass = this.ctx.createOscillator();
       const bGain = this.ctx.createGain();
       bass.type = 'triangle';
@@ -619,7 +662,6 @@ export class CrazyAudio {
       bass.start(now);
       bass.stop(now + 0.14);
 
-      // 3. Fast skate-punk kick / snare / crisp 8th-note hi-hat
       const beat = step % 4;
       if (beat === 0 || beat === 3) {
         const kOsc = this.ctx.createOscillator();
@@ -648,7 +690,7 @@ export class CrazyAudio {
         snGain.connect(this.musicGain);
         sn.start(now);
       }
-      // Crisp hi-hat tick (with open crash accent on bar 1!)
+
       const isCrash = step === 0;
       const hh = this.ctx.createBufferSource();
       hh.buffer = this._createNoiseBuffer(isCrash ? 0.24 : 0.045);
@@ -734,7 +776,6 @@ export class CrazyAudio {
   playDropoff(speedy) {
     if (this.muted || !this.initialized || !this.ctx) return;
     const now = this.ctx.currentTime;
-    // Cash register bell + celebratory arcade chord!
     const notes = speedy
       ? [587.33, 739.99, 880, 1174.66, 1760, 2349.32]
       : [440, 554.37, 659.25, 880, 1318.51];

@@ -45,16 +45,10 @@ export const LANDMARKS = [
  * Flat near the waterfront/pier (z >= 140), rolling steep hills to the north (z < 60),
  * plus crisp jump ramps.
  */
-export function getGroundHeight(x, z) {
+export function getBaseTerrainHeight(x, z) {
   // Seaside Pier deck stays level above the ocean
   if (z >= 246 && Math.abs(x) <= PIER_HALF_W + 1.5 && z <= PIER_END_Z + 2) {
-    let pierH = 2.0;
-    const r = JUMP_RAMPS[3];
-    if (Math.abs(x - r.x) <= r.width * 0.5 && Math.abs(z - r.z) <= r.length * 0.5) {
-      const t = (r.z + r.length * 0.5 - z) / r.length;
-      pierH += Math.max(0, Math.min(1, t)) * r.height;
-    }
-    return pierH;
+    return 2.0;
   }
 
   // Smooth blend from flat coastal strip (z >= 130) into steep San Francisco hills (z <= -60)
@@ -74,7 +68,22 @@ export function getGroundHeight(x, z) {
     beachSlope = -Math.min(2.6, (z - 250) * 0.075);
   }
 
-  let h = Math.max(-2.2, bigClimb + hillWaves + beachSlope);
+  return Math.max(-2.2, bigClimb + hillWaves + beachSlope);
+}
+
+export function getGroundHeight(x, z) {
+  // Seaside Pier deck stays level above the ocean (with Pier return ramp)
+  if (z >= 246 && Math.abs(x) <= PIER_HALF_W + 1.5 && z <= PIER_END_Z + 2) {
+    let pierH = 2.0;
+    const r = JUMP_RAMPS[3];
+    if (Math.abs(x - r.x) <= r.width * 0.5 && Math.abs(z - r.z) <= r.length * 0.5) {
+      const t = (r.z + r.length * 0.5 - z) / r.length;
+      pierH += Math.max(0, Math.min(1, t)) * r.height;
+    }
+    return pierH;
+  }
+
+  let h = getBaseTerrainHeight(x, z);
 
   // Add jump ramp elevations on avenues
   for (let i = 0; i < 3; i++) {
@@ -989,7 +998,7 @@ function createConformingRoadMesh(THREE, x0, z0, x1, z1, totalWidth, segments, m
       const side = (u - 0.5) * 2; // -1 .. +1
       const px = cx + rx * hw * side;
       const pz = cz + rz * hw * side;
-      const py = getGroundHeight(px, pz) + yOffset;
+      const py = getBaseTerrainHeight(px, pz) + yOffset;
       positions.push(px, py, pz);
       uvs.push(u, vCoord);
     }
@@ -1057,7 +1066,7 @@ export function buildCityScene(THREE, scene, cityData) {
     const vz = posAttr.getZ(i);
     const h = (vz >= 246 && Math.abs(vx) <= PIER_HALF_W + 2)
       ? Math.max(-2.2, -(vz - 246) * 0.08)
-      : getGroundHeight(vx, vz);
+      : getBaseTerrainHeight(vx, vz);
     posAttr.setY(i, h);
   }
   terrainGeo.computeVertexNormals();
@@ -1230,7 +1239,7 @@ export function buildCityScene(THREE, scene, cityData) {
     const wedge = new THREE.BufferGeometry();
     const hw = r.width * 0.5;
     const hl = r.length * 0.5;
-    const baseY = getGroundHeight(r.x, r.z) - r.height * 0.5;
+    const baseY = getBaseTerrainHeight(r.x, r.z) + 0.14;
     const highZ = r.dirZ < 0 ? -hl : hl;
     const lowZ = -highZ;
     const verts = new Float32Array([

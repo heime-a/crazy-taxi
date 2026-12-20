@@ -56,7 +56,7 @@ async function testPwaManifestAndVendor() {
       clients: { claim: () => {} }
     },
     caches: {
-      keys: () => Promise.resolve(['crazy-taxi-3js-v1', 'crazy-taxi-3js-v2', 'crazy-taxi-3js-v3', 'crazy-taxi-3js-v4', 'lunar-lander-1979-v1']),
+      keys: () => Promise.resolve(['crazy-taxi-3js-v1', 'crazy-taxi-3js-v2', 'crazy-taxi-3js-v3', 'crazy-taxi-3js-v4', 'crazy-taxi-3js-v5', 'lunar-lander-1979-v1']),
       delete: (k) => { deleted.push(k); return Promise.resolve(true); }
     },
     Promise
@@ -64,7 +64,7 @@ async function testPwaManifestAndVendor() {
   let waitP = null;
   activateHandler({ waitUntil: (p) => { waitP = p; } });
   await waitP;
-  assert.deepStrictEqual(deleted, ['crazy-taxi-3js-v1', 'crazy-taxi-3js-v2', 'crazy-taxi-3js-v3'], 'SW must only clean old crazy-taxi-3js-* caches');
+  assert.deepStrictEqual(deleted, ['crazy-taxi-3js-v1', 'crazy-taxi-3js-v2', 'crazy-taxi-3js-v3', 'crazy-taxi-3js-v4'], 'SW must only clean old crazy-taxi-3js-* caches');
   console.log('PASS: Fullscreen PWA manifest, vendored Three.js, icons, and SW verified.');
 }
 
@@ -84,7 +84,7 @@ function testCityHillsAndLandmarks() {
   // Verify Seaside Pier stays level above ocean
   assert(getGroundHeight(0, 290) >= 1.9, 'Seaside Pier deck must sit safely above water');
 
-  // Verify jump ramps add height cleanly
+  // Verify jump ramps add height cleanly above base terrain
   const r = JUMP_RAMPS[0];
   const hLow = getGroundHeight(r.x, r.z + r.length * 0.45);
   const hHigh = getGroundHeight(r.x, r.z - r.length * 0.45);
@@ -139,12 +139,19 @@ async function testGameSyntaxAndExports() {
 }
 
 async function testArcadeVoiceEngine() {
-  console.log('Testing: Arcade voice engine profiles, driver quips, captions & priority...');
+  console.log('Testing: Pre-rendered arcade voice clips, captions & priority...');
   const audioMod = await import('./audio.js');
-  assert(audioMod.VOICE_PROFILES.announcer, 'Must define announcer voice profile');
-  for (const id of ['axel', 'bdjoe', 'gena', 'gus']) {
-    assert(audioMod.VOICE_PROFILES[id], `Missing voice profile for ${id}`);
-    assert(audioMod.DRIVER_QUIPS[id] && audioMod.DRIVER_QUIPS[id].select, `Missing driver quips for ${id}`);
+  const clipIds = Object.keys(audioMod.VOICE_CLIPS);
+  assert(clipIds.length >= 55, `Expected at least 55 voice clips, got ${clipIds.length}`);
+
+  // Verify every declared arcade MP3 clip exists on disk and is non-empty
+  for (const id of clipIds) {
+    const clip = audioMod.VOICE_CLIPS[id];
+    const clipPath = path.join(__dirname, clip.file);
+    assert(fs.existsSync(clipPath) && fs.statSync(clipPath).size > 1000, `Missing or empty voice clip: ${clip.file}`);
+  }
+  for (const lm of LANDMARKS) {
+    assert(audioMod.VOICE_CLIPS[`cust_dest_${lm.id}`], `Missing customer destination voice clip for ${lm.id}`);
   }
 
   const audio = new audioMod.CrazyAudio();
@@ -157,15 +164,15 @@ async function testArcadeVoiceEngine() {
   assert.strictEqual(captions[0].role, 'announcer');
 
   // Lower-priority chatter must not interrupt active critical line
-  const lowRes = audio.speak('Low chatter', 'axel', { priority: 1 });
-  assert.strictEqual(lowRes, false, 'Lower-priority speech should not override critical line');
+  const lowRes = audio.playClip('drv_axel_stunt', { priority: 1 });
+  assert.strictEqual(lowRes, false, 'Lower-priority clip should not override critical line');
 
   // Higher/equal-priority line should be allowed after cancel
   audio.cancelSpeech();
   audio.speakPickup({ id: 'gena' }, 'PIZZA PARLOR');
-  assert(captions.some((c) => c.role === 'customer' && c.text.includes('PIZZA PARLOR')), 'Pickup voice should name destination');
+  assert(captions.some((c) => c.role === 'customer' && c.text.toUpperCase().includes('PIZZA PARLOR')), 'Pickup voice should name destination');
   audio.cancelSpeech();
-  console.log('PASS: Arcade voice engine verified.');
+  console.log('PASS: All 55 pre-rendered arcade voice clips and engine logic verified.');
 }
 
 async function main() {
