@@ -13,51 +13,51 @@
  */
 
 export const VOICE_CLIPS = {
-  // Announcer
-  ann_start:    { file: 'voices/ann_start.mp3',    speaker: 'ANNOUNCER', role: 'announcer', text: "Hey hey hey! Come on over, have some fun with Crazy Taxi! Ready? GO!" },
-  ann_go:       { file: 'voices/ann_go.mp3',       speaker: 'ANNOUNCER', role: 'announcer', text: "Hey hey hey! It's time to make some crazy money! Are ya ready? Here we go!" },
-  ann_dash:     { file: 'voices/ann_dash.mp3',     speaker: 'ANNOUNCER', role: 'announcer', text: "Crazy Dash!" },
-  ann_drift:    { file: 'voices/ann_drift.mp3',    speaker: 'ANNOUNCER', role: 'announcer', text: "Crazy Drift!" },
-  ann_through:  { file: 'voices/ann_through.mp3',  speaker: 'ANNOUNCER', role: 'announcer', text: "Crazy Through!" },
-  ann_jump:     { file: 'voices/ann_jump.mp3',     speaker: 'ANNOUNCER', role: 'announcer', text: "Crazy Jump!" },
-  ann_combo:    { file: 'voices/ann_combo.mp3',    speaker: 'ANNOUNCER', role: 'announcer', text: "Crazy Combo!" },
-  ann_awesome:  { file: 'voices/ann_awesome.mp3',  speaker: 'ANNOUNCER', role: 'announcer', text: "Awesome!" },
-  ann_speedy:   { file: 'voices/ann_speedy.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Speedy! Plus five seconds!" },
-  ann_normal:   { file: 'voices/ann_normal.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Normal! Plus three seconds!" },
-  ann_slow:     { file: 'voices/ann_slow.mp3',     speaker: 'ANNOUNCER', role: 'announcer', text: "Slow! Plus two seconds!" },
-  ann_hurry:    { file: 'voices/ann_hurry.mp3',    speaker: 'ANNOUNCER', role: 'announcer', text: "Hurry up! Ten seconds left!" },
+  // Announcer (1999 SoCal surfer-dude arcade style)
+  ann_start:    { file: 'voices/ann_start.mp3',    speaker: 'ANNOUNCER', role: 'announcer', text: "Hey, hey, hey! Come on over, have some fun with Crazy Taxi! Ready? Go!" },
+  ann_go:       { file: 'voices/ann_go.mp3',       speaker: 'ANNOUNCER', role: 'announcer', text: "Yeah! Time to make some crazy money, man! You ready? Here we go!" },
+  ann_dash:     { file: 'voices/ann_dash.mp3',     speaker: 'ANNOUNCER', role: 'announcer', text: "Whoa! Crazy Dash!" },
+  ann_drift:    { file: 'voices/ann_drift.mp3',    speaker: 'ANNOUNCER', role: 'announcer', text: "Sick! Crazy Drift!" },
+  ann_through:  { file: 'voices/ann_through.mp3',  speaker: 'ANNOUNCER', role: 'announcer', text: "Close call! Crazy Through!" },
+  ann_jump:     { file: 'voices/ann_jump.mp3',     speaker: 'ANNOUNCER', role: 'announcer', text: "Gnarly! Crazy Jump!" },
+  ann_combo:    { file: 'voices/ann_combo.mp3',    speaker: 'ANNOUNCER', role: 'announcer', text: "Right on! Crazy Combo!" },
+  ann_awesome:  { file: 'voices/ann_awesome.mp3',  speaker: 'ANNOUNCER', role: 'announcer', text: "Awesome, dude!" },
+  ann_speedy:   { file: 'voices/ann_speedy.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Way to go, man! Speedy! Five more seconds!" },
+  ann_normal:   { file: 'voices/ann_normal.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "All right! Normal! Three more seconds!" },
+  ann_slow:     { file: 'voices/ann_slow.mp3',     speaker: 'ANNOUNCER', role: 'announcer', text: "Whoa, cutting it close! Slow! Two seconds!" },
+  ann_hurry:    { file: 'voices/ann_hurry.mp3',    speaker: 'ANNOUNCER', role: 'announcer', text: "Hurry up, dude! Ten seconds left!" },
   ann_5:        { file: 'voices/ann_5.mp3',        speaker: 'ANNOUNCER', role: 'announcer', text: "Five!" },
   ann_4:        { file: 'voices/ann_4.mp3',        speaker: 'ANNOUNCER', role: 'announcer', text: "Four!" },
   ann_3:        { file: 'voices/ann_3.mp3',        speaker: 'ANNOUNCER', role: 'announcer', text: "Three!" },
   ann_2:        { file: 'voices/ann_2.mp3',        speaker: 'ANNOUNCER', role: 'announcer', text: "Two!" },
   ann_1:        { file: 'voices/ann_1.mp3',        speaker: 'ANNOUNCER', role: 'announcer', text: "One!" },
-  ann_timeover: { file: 'voices/ann_timeover.mp3', speaker: 'ANNOUNCER', role: 'announcer', text: "Time's up! Game over!" },
-  ann_rank_s:   { file: 'voices/ann_rank_s.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Class S! You're a Crazy Legend!" },
-  ann_rank_a:   { file: 'voices/ann_rank_a.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Class A! Master Cabbie!" },
-  ann_rank_b:   { file: 'voices/ann_rank_b.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Class B! Nice driving!" },
-  ann_rank_low: { file: 'voices/ann_rank_low.mp3', speaker: 'ANNOUNCER', role: 'announcer', text: "Better luck next time! Keep practicing!" },
+  ann_timeover: { file: 'voices/ann_timeover.mp3', speaker: 'ANNOUNCER', role: 'announcer', text: "Bummer, man! Time's up, game over!" },
+  ann_rank_s:   { file: 'voices/ann_rank_s.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Whoa, Class S! You're a total Crazy Legend, dude!" },
+  ann_rank_a:   { file: 'voices/ann_rank_a.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Right on, Class A! Master Cabbie!" },
+  ann_rank_b:   { file: 'voices/ann_rank_b.mp3',   speaker: 'ANNOUNCER', role: 'announcer', text: "Not bad, Class B! Sweet driving!" },
+  ann_rank_low: { file: 'voices/ann_rank_low.mp3', speaker: 'ANNOUNCER', role: 'announcer', text: "Whoa, tough break, man! Hit the gas next time!" },
 
   // Axel
-  drv_axel_select: { file: 'voices/drv_axel_select.mp3', speaker: 'AXEL', role: 'driver', text: "Axel! All right, let's make some crazy money!" },
-  drv_axel_go:     { file: 'voices/drv_axel_go.mp3',     speaker: 'AXEL', role: 'driver', text: "All right! Hold on tight, let's burn some rubber!" },
-  drv_axel_stunt:  { file: 'voices/drv_axel_stunt.mp3',  speaker: 'AXEL', role: 'driver', text: "Woohoo! Yeah baby, full throttle!" },
-  drv_axel_crash:  { file: 'voices/drv_axel_crash.mp3',  speaker: 'AXEL', role: 'driver', text: "Aw man! Watch where you're going!" },
+  drv_axel_select: { file: 'voices/drv_axel_select.mp3', speaker: 'AXEL', role: 'driver', text: "Axel! Yeah dude, let's make some crazy money!" },
+  drv_axel_go:     { file: 'voices/drv_axel_go.mp3',     speaker: 'AXEL', role: 'driver', text: "All right! Hang on tight, let's shred some asphalt!" },
+  drv_axel_stunt:  { file: 'voices/drv_axel_stunt.mp3',  speaker: 'AXEL', role: 'driver', text: "Woohoo! Yeah baby, totally rad!" },
+  drv_axel_crash:  { file: 'voices/drv_axel_crash.mp3',  speaker: 'AXEL', role: 'driver', text: "Whoa man, watch where you're going!" },
 
   // B.D. Joe
-  drv_bdjoe_select: { file: 'voices/drv_bdjoe_select.mp3', speaker: 'B.D. JOE', role: 'driver', text: "B.D. Joe! Hey hey, let's get crazy!" },
-  drv_bdjoe_go:     { file: 'voices/drv_bdjoe_go.mp3',     speaker: 'B.D. JOE', role: 'driver', text: "You got it baby! Hang on, let's groove!" },
-  drv_bdjoe_stunt:  { file: 'voices/drv_bdjoe_stunt.mp3',  speaker: 'B.D. JOE', role: 'driver', text: "Oh yeah! Smooth as silk!" },
+  drv_bdjoe_select: { file: 'voices/drv_bdjoe_select.mp3', speaker: 'B.D. JOE', role: 'driver', text: "B.D. Joe! Hey hey, let's get crazy, baby!" },
+  drv_bdjoe_go:     { file: 'voices/drv_bdjoe_go.mp3',     speaker: 'B.D. JOE', role: 'driver', text: "You got it, man! Hang on, let's groove!" },
+  drv_bdjoe_stunt:  { file: 'voices/drv_bdjoe_stunt.mp3',  speaker: 'B.D. JOE', role: 'driver', text: "Oh yeah! Smooth as silk, baby!" },
   drv_bdjoe_crash:  { file: 'voices/drv_bdjoe_crash.mp3',  speaker: 'B.D. JOE', role: 'driver', text: "Hey! Watch the paint, man!" },
 
   // Gena
   drv_gena_select: { file: 'voices/drv_gena_select.mp3', speaker: 'GENA', role: 'driver', text: "Gena! Buckle up, we're flying!" },
-  drv_gena_go:     { file: 'voices/drv_gena_go.mp3',     speaker: 'GENA', role: 'driver', text: "No problem! Fastest cab in town, let's roll!" },
+  drv_gena_go:     { file: 'voices/drv_gena_go.mp3',     speaker: 'GENA', role: 'driver', text: "No sweat! Fastest cab in town, let's roll!" },
   drv_gena_stunt:  { file: 'voices/drv_gena_stunt.mp3',  speaker: 'GENA', role: 'driver', text: "Ha! Nailed it! Too fast for ya!" },
   drv_gena_crash:  { file: 'voices/drv_gena_crash.mp3',  speaker: 'GENA', role: 'driver', text: "Hey! Outta my lane!" },
 
   // Gus
   drv_gus_select: { file: 'voices/drv_gus_select.mp3', speaker: 'GUS', role: 'driver', text: "Gus! Sit down and hang onto your hat!" },
-  drv_gus_go:     { file: 'voices/drv_gus_go.mp3',     speaker: 'GUS', role: 'driver', text: "Alright, sit tight! Step on it, old school!" },
+  drv_gus_go:     { file: 'voices/drv_gus_go.mp3',     speaker: 'GUS', role: 'driver', text: "Alright, sit tight! Let's go old school!" },
   drv_gus_stunt:  { file: 'voices/drv_gus_stunt.mp3',  speaker: 'GUS', role: 'driver', text: "Now that's driving! Eat my dust!" },
   drv_gus_crash:  { file: 'voices/drv_gus_crash.mp3',  speaker: 'GUS', role: 'driver', text: "Get outta my way! Learn to drive!" },
 
@@ -66,19 +66,19 @@ export const VOICE_CLIPS = {
   cust_dest_burger:  { file: 'voices/cust_dest_burger.mp3',  speaker: 'CUSTOMER', role: 'customer', text: "Quick! Get me to the Burger Joint!" },
   cust_dest_mall:    { file: 'voices/cust_dest_mall.mp3',    speaker: 'CUSTOMER', role: 'customer', text: "Take me to Downtown Mall! Hurry!" },
   cust_dest_stadium: { file: 'voices/cust_dest_stadium.mp3', speaker: 'CUSTOMER', role: 'customer', text: "I'm late for the game! Baseball Park, go go go!" },
-  cust_dest_church:  { file: 'voices/cust_dest_church.mp3',  speaker: 'CUSTOMER', role: 'customer', text: "Hilltop Church! Step on it driver!" },
+  cust_dest_church:  { file: 'voices/cust_dest_church.mp3',  speaker: 'CUSTOMER', role: 'customer', text: "Hilltop Church! Step on it, driver!" },
   cust_dest_cable:   { file: 'voices/cust_dest_cable.mp3',   speaker: 'CUSTOMER', role: 'customer', text: "Cable Car Depot! Make it snappy!" },
   cust_dest_station: { file: 'voices/cust_dest_station.mp3', speaker: 'CUSTOMER', role: 'customer', text: "Train Station! Don't let me miss my train!" },
   cust_dest_pier:    { file: 'voices/cust_dest_pier.mp3',    speaker: 'CUSTOMER', role: 'customer', text: "Take me to Seaside Pier! Let's go!" },
-  cust_dest_beach:   { file: 'voices/cust_dest_beach.mp3',   speaker: 'CUSTOMER', role: 'customer', text: "West Side Beach! Hit the gas!" },
+  cust_dest_beach:   { file: 'voices/cust_dest_beach.mp3',   speaker: 'CUSTOMER', role: 'customer', text: "West Side Beach! Hit the gas, bro!" },
   cust_dest_tower:   { file: 'voices/cust_dest_tower.mp3',   speaker: 'CUSTOMER', role: 'customer', text: "Skyline Tower! As fast as you can!" },
 
   // Customer reactions & drop-offs
   cust_wild_1:      { file: 'voices/cust_wild_1.mp3',      speaker: 'CUSTOMER', role: 'customer', text: "Whoa! Slow down, you're crazy!" },
-  cust_wild_2:      { file: 'voices/cust_wild_2.mp3',      speaker: 'CUSTOMER', role: 'customer', text: "Yeah! Faster! Go faster!" },
+  cust_wild_2:      { file: 'voices/cust_wild_2.mp3',      speaker: 'CUSTOMER', role: 'customer', text: "Yeah! Faster! Go faster, dude!" },
   cust_crash:       { file: 'voices/cust_crash.mp3',       speaker: 'CUSTOMER', role: 'customer', text: "Ouch! Hey, watch the traffic!" },
-  cust_thanks_fast: { file: 'voices/cust_thanks_fast.mp3', speaker: 'CUSTOMER', role: 'customer', text: "Awesome ride! Keep the change!" },
-  cust_thanks_ok:   { file: 'voices/cust_thanks_ok.mp3',   speaker: 'CUSTOMER', role: 'customer', text: "Thanks driver! Right on time!" },
+  cust_thanks_fast: { file: 'voices/cust_thanks_fast.mp3', speaker: 'CUSTOMER', role: 'customer', text: "Gnarly ride! Keep the change!" },
+  cust_thanks_ok:   { file: 'voices/cust_thanks_ok.mp3',   speaker: 'CUSTOMER', role: 'customer', text: "Thanks, man! Right on time!" },
   cust_thanks_slow: { file: 'voices/cust_thanks_slow.mp3', speaker: 'CUSTOMER', role: 'customer', text: "Whew! Finally made it!" },
   cust_bail:        { file: 'voices/cust_bail.mp3',        speaker: 'CUSTOMER', role: 'customer', text: "Too slow! I'm walking!" }
 };
@@ -166,7 +166,7 @@ export class CrazyAudio {
       this.musicGain.gain.value = this.musicEnabled ? 0.30 : 0;
 
       this.voiceGain = this.ctx.createGain();
-      this.voiceGain.gain.value = this.voiceEnabled ? 1.12 : 0;
+      this.voiceGain.gain.value = this.voiceEnabled ? 1.15 : 0;
 
       this.sfxGain.connect(this.masterGain);
       this.musicGain.connect(this.masterGain);
@@ -202,7 +202,7 @@ export class CrazyAudio {
     if (this._voiceLoading.has(clipId)) return this._voiceLoading.get(clipId);
     if (typeof fetch !== 'function') return null;
 
-    const url = `./${VOICE_CLIPS[clipId].file}?v=5`;
+    const url = `./${VOICE_CLIPS[clipId].file}?v=6`;
     const p = fetch(url)
       .then((res) => (res.ok ? res.arrayBuffer() : null))
       .then((arr) => (arr && this.ctx ? this.ctx.decodeAudioData(arr) : null))
