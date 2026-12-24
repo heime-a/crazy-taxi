@@ -56,7 +56,7 @@ async function testPwaManifestAndVendor() {
       clients: { claim: () => {} }
     },
     caches: {
-      keys: () => Promise.resolve(['crazy-taxi-3js-v1', 'crazy-taxi-3js-v2', 'crazy-taxi-3js-v3', 'crazy-taxi-3js-v4', 'crazy-taxi-3js-v5', 'crazy-taxi-3js-v6', 'crazy-taxi-3js-v7', 'lunar-lander-1979-v1']),
+      keys: () => Promise.resolve(['crazy-taxi-3js-v1', 'crazy-taxi-3js-v2', 'crazy-taxi-3js-v3', 'crazy-taxi-3js-v4', 'crazy-taxi-3js-v5', 'crazy-taxi-3js-v6', 'crazy-taxi-3js-v7', 'crazy-taxi-3js-v8', 'lunar-lander-1979-v1']),
       delete: (k) => { deleted.push(k); return Promise.resolve(true); }
     },
     Promise
@@ -64,7 +64,7 @@ async function testPwaManifestAndVendor() {
   let waitP = null;
   activateHandler({ waitUntil: (p) => { waitP = p; } });
   await waitP;
-  assert.deepStrictEqual(deleted, ['crazy-taxi-3js-v1', 'crazy-taxi-3js-v2', 'crazy-taxi-3js-v3', 'crazy-taxi-3js-v4', 'crazy-taxi-3js-v5', 'crazy-taxi-3js-v6'], 'SW must only clean old crazy-taxi-3js-* caches');
+  assert.deepStrictEqual(deleted, ['crazy-taxi-3js-v1', 'crazy-taxi-3js-v2', 'crazy-taxi-3js-v3', 'crazy-taxi-3js-v4', 'crazy-taxi-3js-v5', 'crazy-taxi-3js-v6', 'crazy-taxi-3js-v7'], 'SW must only clean old crazy-taxi-3js-* caches');
   console.log('PASS: Fullscreen PWA manifest, vendored Three.js, icons, and SW verified.');
 }
 

@@ -202,7 +202,7 @@ export class CrazyAudio {
     if (this._voiceLoading.has(clipId)) return this._voiceLoading.get(clipId);
     if (typeof fetch !== 'function') return null;
 
-    const url = `./${VOICE_CLIPS[clipId].file}?v=6`;
+    const url = `./${VOICE_CLIPS[clipId].file}?v=8`;
     const p = fetch(url)
       .then((res) => (res.ok ? res.arrayBuffer() : null))
       .then((arr) => (arr && this.ctx ? this.ctx.decodeAudioData(arr) : null))
